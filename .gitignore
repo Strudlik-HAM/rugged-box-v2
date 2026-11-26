@@ -16,3 +16,7 @@
 # Systémové smetí
 .DS_Store
 Thumbs.db
+
+# Vystupy CI simulace
+out-*
+log-*.txt

@@ -1,0 +1,106 @@
+# Kontrola, že model projde renderem.
+#
+# Proč: parametrický model se dá rozbít neviditelně -- změníš konstantu,
+# assert spadne až při exportu STL, nebo se ti tiše přestane generovat
+# nápis na víku. Tenhle workflow vyrenderuje všechny režimy v OpenSCADu
+# a spadne na první ERROR/WARNING.
+#
+# Image openscad/openscad:dev je vývojová verze, tedy obdoba
+# openscad-nightly, na kterém se model vyvíjí (v době psaní 2026.11.23).
+# Kdyby po updatu image začal zlobit, jde připnout konkrétní build:
+#   IMAGE: openscad/openscad:bookworm.2026-11-25
+
+name: render
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  IMAGE: openscad/openscad:dev
+  MODEL: rugged-box-v2.scad
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verze OpenSCADu
+        run: docker run --rm "$IMAGE" openscad --version
+
+      - name: Render všech režimů
+        shell: bash
+        run: |
+          set -uo pipefail
+          fail=0
+          for mode in preview print pocket dxf; do
+            ext=stl
+            extra=()
+            if [ "$mode" = "dxf" ]; then
+              ext=dxf
+              # Obrys panelu existuje jen když je panel zapnutý -- model to
+              # hlídá assertem, protože prázdné DXF je horší než chyba.
+              extra=(-D 'have_panel_base=true')
+            fi
+            out="out-$mode.$ext"
+            log="log-$mode.txt"
+            echo "--- mode = \"$mode\"  ->  $out"
+
+            if ! docker run --rm -v "$PWD":/work -w /work "$IMAGE" \
+                 openscad -o "/work/$out" -D "mode=\"$mode\"" \
+                 "${extra[@]}" "$MODEL" > "$log" 2>&1; then
+              echo "::error::render režimu $mode selhal"
+              tail -20 "$log"
+              fail=1
+              continue
+            fi
+
+            # Varování nejsou neškodná: "Can't get font" znamená, že se
+            # nevygeneroval nápis, a přetečení parametru ohlásí jen ono.
+            if grep -qE '^(ERROR|WARNING)' "$log"; then
+              echo "::error::režim $mode vypsal chyby nebo varování"
+              grep -E '^(ERROR|WARNING)' "$log"
+              fail=1
+            fi
+
+            if [ ! -s "$out" ]; then
+              echo "::error::režim $mode nevytvořil $out"
+              fail=1
+            fi
+          done
+          exit $fail
+
+      - name: Vodotěsnost a počty dílů
+        run: |
+          # Počty dílů podle výchozího nastavení souboru:
+          #   preview  dno + víko + 2 klipy
+          #   print    6 dílů rozložených na podložku
+          #   pocket   jen kapsa
+          python3 tools/stlcheck.py out-preview.stl --components 3
+          python3 tools/stlcheck.py out-print.stl   --components 6
+          python3 tools/stlcheck.py out-pocket.stl  --components 1
+
+      - name: Nápis na víku přidá geometrii
+        run: |
+          # Když font chybí, text() nevygeneruje nic a nápis tiše zmizí.
+          # Pozná se to tak, že počet trojúhelníků je stejný jako bez nápisu.
+          docker run --rm -v "$PWD":/work -w /work "$IMAGE" \
+            openscad -o /work/out-nolabel.stl -D 'lid_label_text=""' "$MODEL" \
+            > /dev/null 2>&1
+          without=$(python3 tools/stlcheck.py out-nolabel.stl --print-facets)
+          echo "bez nápisu: $without trojúhelníků"
+          python3 tools/stlcheck.py out-preview.stl --facets-gt "$without"
+
+      - name: Uložit výstupy
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render
+          path: |
+            out-*.stl
+            out-*.dxf
+            log-*.txt
+          if-no-files-found: warn

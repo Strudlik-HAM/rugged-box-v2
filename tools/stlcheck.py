@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Kontrola vyrenderovaného STL: vodotěsnost, počet dílů, rozměry.
+
+Používá se v CI (viz .github/workflows/render.yml), ale hodí se i ručně:
+
+    python3 tools/stlcheck.py muj-dil.stl
+    python3 tools/stlcheck.py tisk.stl --components 6
+    python3 tools/stlcheck.py viko.stl --facets-gt 7000
+
+Návratový kód je 0 jen když soubor projde všemi požadovanými kontrolami,
+takže se dá použít jako podmínka v shellu nebo v CI.
+
+Bez závislostí -- jen standardní knihovna Pythonu 3.
+"""
+
+import argparse
+import re
+import struct
+import sys
+from collections import defaultdict
+
+# Dva body se považují za totožné, když se shodují na 4 desetinná místa
+# (0,1 um). OpenSCAD exportuje souřadnice jako float32, takže hrubší
+# zaokrouhlení by slepilo sousední, ale různé vrcholy.
+PRECISION = 4
+
+
+def load_triangles(path):
+    """Načte trojúhelníky z ASCII i binárního STL."""
+    data = open(path, "rb").read()
+    tris = []
+
+    # Binární STL začíná 80bajtovou hlavičkou; ASCII začíná slovem "solid"
+    # a má v těle "facet". Některé binární soubory ale také začínají "solid",
+    # proto se kontroluje i "facet" v hlavičce.
+    if data[:5] == b"solid" and b"facet" in data[:500]:
+        text = data.decode("ascii", "ignore")
+        nums = re.findall(
+            r"vertex\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)", text
+        )
+        pts = [(float(a), float(b), float(c)) for a, b, c in nums]
+        tris = [tuple(pts[i:i + 3]) for i in range(0, len(pts), 3)]
+    else:
+        count = struct.unpack("<I", data[80:84])[0]
+        for k in range(count):
+            off = 84 + k * 50          # 50 B = normála + 3 vrcholy + atribut
+            v = struct.unpack("<12f", data[off:off + 48])
+            tris.append((v[3:6], v[6:9], v[9:12]))
+    return tris
+
+
+def key(point):
+    return tuple(round(c, PRECISION) for c in point)
+
+
+def check_watertight(tris):
+    """Vodotěsný manifold = každá orientovaná hrana má právě jeden protějšek.
+
+    Uzavřené těleso má každou hranu použitou dvakrát, jednou v každém směru.
+    Když protějšek chybí, je v síti díra; když je ve stejném směru, je
+    převrácený trojúhelník.
+    """
+    edges = defaultdict(int)
+    for tri in tris:
+        ks = [key(p) for p in tri]
+        for i in range(3):
+            edges[(ks[i], ks[(i + 1) % 3])] += 1
+    open_edges = 0
+    for (a, b), count in edges.items():
+        back = edges.get((b, a), 0)
+        if back != count:
+            open_edges += count - back
+    return open_edges
+
+
+def count_components(tris):
+    """Počet samostatných těles (union-find přes sdílené vrcholy)."""
+    parent = {}
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[ra] = rb
+
+    for tri in tris:
+        ks = [key(p) for p in tri]
+        for k in ks:
+            parent.setdefault(k, k)
+        union(ks[0], ks[1])
+        union(ks[1], ks[2])
+    return len({find(k) for k in parent})
+
+
+def volume(tris):
+    """Objem přes divergenci: součet objemů čtyřstěnů od počátku."""
+    total = 0.0
+    for a, b, c in tris:
+        total += (a[0] * (b[1] * c[2] - b[2] * c[1])
+                  - a[1] * (b[0] * c[2] - b[2] * c[0])
+                  + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0
+    return abs(total)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Kontrola STL z OpenSCADu.")
+    ap.add_argument("files", nargs="+", help="STL soubory")
+    ap.add_argument("--components", type=int,
+                    help="požadovaný počet samostatných dílů")
+    ap.add_argument("--facets-gt", type=int,
+                    help="požadovaný minimální počet trojúhelníků (přísně větší)")
+    ap.add_argument("--print-facets", action="store_true",
+                    help="vypsat jen počet trojúhelníků (pro skripty)")
+    args = ap.parse_args()
+
+    problems = 0
+    for path in args.files:
+        tris = load_triangles(path)
+        facets = len(tris)
+
+        if args.print_facets:
+            print(facets)
+            continue
+
+        xs = [p[0] for tri in tris for p in tri]
+        ys = [p[1] for tri in tris for p in tri]
+        zs = [p[2] for tri in tris for p in tri]
+        open_edges = check_watertight(tris)
+        comps = count_components(tris)
+
+        print(f"soubor:        {path}")
+        print(f"trojúhelníků:  {facets}")
+        print(f"rozměry:       {max(xs) - min(xs):.2f} × "
+              f"{max(ys) - min(ys):.2f} × {max(zs) - min(zs):.2f} mm")
+        print(f"objem:         {volume(tris):.1f} mm³")
+        print(f"dílů:          {comps}")
+        print(f"vodotěsný:     {'ANO' if open_edges == 0 else 'NE'}"
+              + ("" if open_edges == 0 else f" ({open_edges} neuzavřených hran)"))
+
+        if open_edges:
+            problems += 1
+        if args.components is not None and comps != args.components:
+            print(f"CHYBA: čekáno {args.components} dílů, nalezeno {comps}")
+            problems += 1
+        if args.facets_gt is not None and facets <= args.facets_gt:
+            print(f"CHYBA: čekáno víc než {args.facets_gt} trojúhelníků, "
+                  f"nalezeno {facets}")
+            problems += 1
+        print()
+
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

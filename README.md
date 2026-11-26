@@ -1,5 +1,7 @@
 # Rugged box v2
 
+[![render](https://github.com/Strudlik-HAM/rugged-box-v2/actions/workflows/render.yml/badge.svg)](https://github.com/Strudlik-HAM/rugged-box-v2/actions/workflows/render.yml)
+
 Parametrická 3D-tisknutelná krabička pro OpenSCAD — přepracovaná verze modelu
 [OK1HRA](https://remoteqth.com/3d-rugged-box.php) z roku 2010.
 
@@ -43,7 +45,7 @@ používá `textmetrics()`; na verzích, které ho nemají, se nápis nevygeneru
 | `preview` | dno + otevřené víko okolo skutečné osy pantu, klipy, kapsa zalevená ve víku |
 | `print` | všechny díly rozložené na podložku, každý zvlášť, Z = 0 |
 | `pocket` | jen kapsa (pro tisk na malé podložce) |
-| `dxf` | 2D obrys panelu pro laser |
+| `dxf` | 2D obrys panelu pro laser (vyžaduje `have_panel_base` nebo `have_panel_lid`) |
 
 ## Hlavní parametry
 
