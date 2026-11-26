@@ -26,7 +26,7 @@ jobs:
   render:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Verze OpenSCADu
         run: docker run --rm "$IMAGE" openscad --version
@@ -128,7 +128,7 @@ jobs:
 
       - name: Uložit výstupy
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: render
           path: |
