@@ -1,0 +1,18 @@
+# Výstupy renderu -- patří do Releases, ne do historie gitu
+*.stl
+*.3mf
+*.dxf
+*.svg
+*.gcode
+*.png
+!docs/*.png
+
+# Zálohy a dočasné soubory OpenSCADu
+*.bak
+*~
+*.autosave
+.~*
+
+# Systémové smetí
+.DS_Store
+Thumbs.db

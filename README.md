@@ -1,0 +1,99 @@
+# Rugged box v2
+
+Parametrická 3D-tisknutelná krabička pro OpenSCAD — přepracovaná verze modelu
+[OK1HRA](https://remoteqth.com/3d-rugged-box.php) z roku 2010.
+
+![Zavřená krabice s gravírovaným nápisem](docs/closed.png)
+
+*Parametric rugged box for OpenSCAD: refactored fork of OK1HRA's 2010 model
+with bug fixes, compartments, a cable pocket in the lid and an engraved title.
+All parts print without supports. Code comments are in Czech.*
+
+## Co je jinak proti originálu
+
+- **Opravené chyby** — seznam v `CHANGELOG.md`; mimo jiné záporná vnitřní výška
+  víka, zahloubení jen ve třech rozích ze čtyř, nulová vůle těsnicí lišty
+  a náhled, který otáčel víkem kolem počátku souřadnic místo kolem osy pantu.
+- **Přihrádky ve dnu** — `sizes` (volné rozměry) nebo `grid` (počet buněk),
+  se slučováním buněk do L-tvarů přes `grid_mask`.
+- **Kapsa na kabely ve víku** — samostatný plochý díl na přilepení.
+- **Gravírovaný nápis** na vnější ploše víka.
+- **Režimy** `preview` / `print` / `pocket` / `dxf` místo přepínačů
+  `arangeForPrint`, `DXFexport`, `enableBOTinside`.
+- **Tolerance jako konstanty** (`fit_gap`, `play`, `hole_clear`…) a asserty,
+  které u nesmyslných vstupů spadnou místo tichého vygenerování špatného dílu.
+
+## Požadavky
+
+OpenSCAD — vyvíjeno a testováno na `openscad-nightly 2026.11.14`. Nápis na víku
+používá `textmetrics()`; na verzích, které ho nemají, se nápis nevygeneruje
+(zbytek modelu funguje).
+
+## Rychlý start
+
+1. Otevři `rugged-box-v2.scad` a v sekci 1 nastav rozměry (`inner_x`,
+   `inner_y`, `wall`, `base_h`, `lid_h`).
+2. `mode = "preview"` → F5 náhled, F6 plný render.
+3. `mode = "print"` → F6 → *File → Export → Export as STL*.
+
+## Režimy
+
+| `mode` | co vyrenderuje |
+|---|---|
+| `preview` | dno + otevřené víko okolo skutečné osy pantu, klipy, kapsa zalevená ve víku |
+| `print` | všechny díly rozložené na podložku, každý zvlášť, Z = 0 |
+| `pocket` | jen kapsa (pro tisk na malé podložce) |
+| `dxf` | 2D obrys panelu pro laser |
+
+## Hlavní parametry
+
+| parametr | výchozí | význam |
+|---|---|---|
+| `inner_x` / `inner_y` | 210 / 115 | vnitřní půdorys (mm) |
+| `wall` | 3,5 | tloušťka stěny |
+| `base_h` | 33 | vnitřní výška dna |
+| `lid_h` | 14,35 | výška víka |
+| `fit_gap` | 0,15 | vůle těsnicí lišty na jednu stranu |
+| `play` | 0,2 | běžná montážní vůle |
+| `compartments` | `"grid"` | `none` / `sizes` / `grid` |
+| `comp_h` | 0 | výška přepážek (0 = plná) |
+| `have_lid_pocket` | `true` | kapsa na kabely ve víku |
+| `pocket_gap` | 0 | světlá výška štěrbiny (0 = maximum) |
+| `lid_label_text` | `"Testovací název"` | nápis na víku (`""` = žádný) |
+| `engrave` | `false` | gravírovat rozměry na dno |
+
+Výchozí nastavení dá sestavu **224 × 129 × 54,4 mm**.
+
+## Tisk
+
+![Tiskové rozvržení](docs/print-layout.png)
+
+- Vše bez podpěr. Víko se tiskne vnější plochou na podložku, takže gravírovaný
+  nápis vzniká v prvních vrstvách — kdo ho chce jinou barvou, vymění filament
+  po 4. vrstvě.
+- `mode = "print"` dá 6 dílů: dno, víko, 2 klipy, kapsu a špachtli na těsnění.
+  S kapsou to chce podložku **397,6 × 295,4 mm**, bez kapsy 275 × 295 mm.
+- Kapsa se lepí bočnicemi na vnitřní plochu víka; mezi deskou kapsy a víkem
+  zůstane štěrbina `pocket_gap`.
+
+## Otevřeno
+
+![Otevřená krabice s přihrádkami 3 × 3](docs/open.png)
+
+## Fonty
+
+`lid_label_text` potřebuje font, který OpenSCAD dohledá. Když chybí, vypíše
+`Can't get font` a nápis se nevygeneruje. Postup, jak to ověřit a opravit
+(cache fontconfigu, `OPENSCAD_FONT_PATH`), je v hlavičce `rugged-box-v2.scad`,
+sekce „FONT PRO NÁPIS“.
+
+## Changelog
+
+`CHANGELOG.md`; podrobný seznam změn s odůvodněním je i na konci souboru
+`rugged-box-v2.scad`.
+
+## Licence a původ
+
+Původní dílo © 2010 OK1HRA, <https://remoteqth.com/3d-rugged-box.php>,
+licence CC BY-SA. Proto je i tato odvozenina pod **CC BY-SA 4.0** — viz
+`LICENSE` a `NOTICE`. Původní soubor je v `upstream/` beze změny.

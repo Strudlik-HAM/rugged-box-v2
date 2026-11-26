@@ -1,0 +1,20 @@
+Rugged box v2 -- odvozené dílo
+
+Původní dílo
+  Parametric 3D print Rugged box
+  (c) 2010 OK1HRA  --  https://remoteqth.com/3d-rugged-box.php
+  Licence: Creative Commons BY-SA
+  Soubor: upstream/rugged-box.scad (beze změny)
+
+Toto dílo
+  rugged-box-v2.scad -- refaktor, opravy chyb a rozšíření
+  Licence: CC BY-SA 4.0  --  https://creativecommons.org/licenses/by-sa/4.0/
+  Plný text licence: LICENSE
+
+Změny proti původnímu dílu jsou vypsané v CHANGELOG.md a v komentáři na konci
+rugged-box-v2.scad. ShareAlike znamená, že odvozeniny musí zůstat pod CC BY-SA
+a musí uvádět původního autora.
+
+Poznámka k verzi licence: původní soubor uvádí "Creative Commons BY-SA" bez
+čísla verze. Tato odvozenina je zveřejněna pod CC BY-SA 4.0, tedy pod pozdější
+verzí téže licence s týmiž prvky (BY + SA), což ShareAlike umožňuje.
