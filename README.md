@@ -45,6 +45,7 @@ používá `textmetrics()`; na verzích, které ho nemají, se nápis nevygeneru
 | `preview` | dno + otevřené víko okolo skutečné osy pantu, klipy, kapsa zalevená ve víku |
 | `print` | všechny díly rozložené na podložku, každý zvlášť, Z = 0 |
 | `pocket` | jen kapsa (pro tisk na malé podložce) |
+| `part` | jeden díl podle `part_name` (`base` / `lid` / `clip` / `pocket` / `trowel`) |
 | `dxf` | 2D obrys panelu pro laser (vyžaduje `have_panel_base` nebo `have_panel_lid`) |
 
 ## Hlavní parametry
@@ -63,6 +64,7 @@ používá `textmetrics()`; na verzích, které ho nemají, se nápis nevygeneru
 | `pocket_gap` | 0 | světlá výška štěrbiny (0 = maximum) |
 | `lid_label_text` | `"Testovací název"` | nápis na víku (`""` = žádný) |
 | `engrave` | `false` | gravírovat rozměry na dno |
+| `part_name` | `"base"` | který díl exportovat v `mode = "part"` |
 
 Výchozí nastavení dá sestavu **224 × 129 × 54,4 mm**.
 
@@ -81,6 +83,27 @@ Výchozí nastavení dá sestavu **224 × 129 × 54,4 mm**.
 ## Otevřeno
 
 ![Otevřená krabice s přihrádkami 3 × 3](docs/open.png)
+
+## Výstupy pro tisk a laser
+
+`tools/export.sh` vyrenderuje všechno, co patří do Release:
+
+| soubor | co je |
+|---|---|
+| `dist/rugged-box-v2-print.stl` | všech 6 dílů rozložených na podložku |
+| `dist/rugged-box-v2-{base,lid,clip,pocket,trowel}.stl` | jednotlivé díly, každý zvlášť |
+| `dist/rugged-box-v2-panel-base.dxf` | obrys panelu pro laser |
+
+Jednotlivé díly se hodí, když chceš každé části jinou výplň nebo ji tisknout
+samostatně. DXF je navíc commitnutý v `exports/` — je malý a textový, takže
+se dá číst v diffu. Když se model změní, spusť `tools/export.sh` a commitni
+i `exports/`; CI pozná, když se rozejdou.
+
+Skript umí i místní OpenSCAD místo docker image:
+
+```bash
+OPENSCAD=/snap/bin/openscad-nightly tools/export.sh
+```
 
 ## Fonty
 

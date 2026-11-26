@@ -24,6 +24,9 @@
      pocket    jen kapsa (samostatný díl na přilepení do víka) -- pro tisk
                na malé podložce, kde se nevejde do společného rozvržení.
      dxf       jen 2D obrys panelu.
+     part      jeden díl podle part_name (base / lid / clip / pocket /
+               trowel). Pro export po dílech, kdy chceš každý soubor
+               nahrát do sliceru zvlášť. Kapsa je tu totéž co mode = "pocket".
    ----------------------------------------------------------------------------
    PŘIHRÁDKY (parametry v sekci 1, výpočet v sekci 2b, geometrie v sekci 4)
 
@@ -284,7 +287,8 @@ col_clip    = "#B23A2E"; // klipy
 col_panel   = "#8A8A8A"; // čelní panel
 
 /* --- zobrazení, rozvržení na podložku --- */
-mode        = "preview";   // [preview:print:pocket:dxf]
+mode        = "preview";   // [preview:print:pocket:part:dxf]
+part_name   = "base";      // [base:lid:clip:pocket:trowel] jen pro mode = "part"
 open_angle  = 120;         // [0:150]  úhel otevření víka v náhledu
 layout_gap  = 6;           // mezera mezi díly při tisku
 layout_pocket = true;      // false = kapsu do rozvržení nedávej (tiskni ji
@@ -322,6 +326,11 @@ assert(inner_y > 10*wall,  "inner_y je příliš malé vzhledem k wall");
 assert(base_h  > 7*wall,   "base_h musí být > 7*wall (drážka + šroubové bloky)");
 assert(lid_h   > 4*wall,   "lid_h musí být > 4*wall (3 vrstvy pláště + lišta)");
 // pod 6,1*wall používá clip_support náhradní zakládací desku u podlahy
+// platné hodnoty part_name (pro mode = "part"); search() na vektor řetězců
+// se v této verzi chová jako číselné hledání, proto obyčejné porovnání
+function valid_part(n) =
+    n == "base" || n == "lid" || n == "clip" || n == "pocket" || n == "trowel";
+
 assert(bolt_d  < wall,     "bolt_d musí být menší než wall (jinak klip neprojde stěnou)");
 assert(clip_sup_w > 2*wall, "clip_sup_w je příliš úzké, zmenši průměr šroubu");
 assert(fit_gap >= 0 && fit_gap < 0.6, "fit_gap mimo rozumný rozsah 0 - 0,6 mm");
@@ -331,6 +340,10 @@ assert(!have_panel_base || (base_h - panel_inset_base > 3.5*wall),
        "panel se do dna nevejde: sniž panel_inset_base nebo zvyš base_h");
 assert(mode != "dxf" || have_panel_base || have_panel_lid,
        "pro mode=\"dxf\" zapni have_panel_base nebo have_panel_lid");
+assert(mode != "part" || valid_part(part_name),
+       "part_name musí být base, lid, clip, pocket nebo trowel");
+assert(!(mode == "part" && part_name == "pocket") || have_lid_pocket,
+       "part_name = \"pocket\", ale have_lid_pocket je false");
 
 
 // adaptivní rozlišení oblouků: malé díry nepotřebují 60 segmentů,
@@ -1259,6 +1272,19 @@ module print_layout() {
     translate([-(inner_x/2 + 2*wall + layout_gap + 10), 0, 0]) sealing_trowel();
 }
 
+// Jeden díl pro export (mode = "part"). Důvod: společný STL z print_layout()
+// je pro slicer jeden objekt, takže u něj nejde nastavit jiná výplň nebo
+// orientace pro každou část. Tady se vyrenderuje jen part_name, vždy
+// s podstavou na Z = 0 a v orientaci, v jaké se tiskne.
+module part_export() {
+    if      (part_name == "base")   tint(col_base) body(base_h, false);
+    else if (part_name == "lid")    tint(col_lid)  body(lid_h, true);
+    else if (part_name == "clip")   tint(col_clip) clip_printable();
+    // kapsa jde stejnou cestou jako mode = "pocket", aby byl výstup shodný
+    else if (part_name == "pocket") pocket_layout(0, 0);
+    else if (part_name == "trowel") sealing_trowel();
+}
+
 // ---------------------------------------------------------------------------
 // dxf_export() -- 2D obrys panelu pro laser/plotr
 //   projection(cut = true) řeže v rovině Z = 0, proto se panel posune o půl
@@ -1281,6 +1307,7 @@ module dxf_export() {
 // Tady se rozhodne, co se vyrenderuje. Nic jiného v souboru se nespouští,
 // takže se dají funkce a moduly výše bezpečně číst i mimo kontext.
 if      (mode == "print")  print_layout();
+else if (mode == "part")   part_export();
 else if (mode == "dxf")    dxf_export();
 else if (mode == "pocket") pocket_layout(0, 0);
 else                       assembly(open_angle);
@@ -1372,6 +1399,20 @@ else                       assembly(open_angle);
    + Otočení: text se řeže do spodní plochy víka, takže se otáčí o 180
      stupňů (lid_label_flip). Ověřeno renderem všech čtyř variant:
      bez otočení a se zrcadlením je nápis vzhůru nohama nebo zrcadlově.
+
+   EXPORT PO DÍLECH (nová funkce)
+   + mode = "part" + part_name (base / lid / clip / pocket / trowel):
+     vyrenderuje jen jeden díl, s podstavou na Z = 0 a v orientaci, v jaké
+     se tiskne. Proč: společné rozvržení z print_layout() je pro slicer
+     jeden objekt, takže u něj nejde nastavit výplň nebo orientaci pro
+     každou část zvlášť. Kapsa jde stejnou cestou jako mode = "pocket",
+     aby byl výstup shodný.
+   + tools/export.sh vyrenderuje všechny výstupy pro Release do dist/
+     (společné rozvržení, pět dílů, DXF); umí přes docker image nebo
+     místní binárku (OPENSCAD=/cesta/k/openscad).
+   + exports/rugged-box-v2-panel-base.dxf je v gitu: malý textový soubor,
+     který se dá číst v diffu. CI hlídá rozjetí proti modelu (výstup je
+     mezi verzemi OpenSCADu byte-identický, ověřeno 2026.11.14 vs 2026.11.23).
 
    FONT PRO NÁPIS (poznámka k prostředí, ne k modelu)
    + label_font musí fontconfig dohledat. Na tomto stroji byla cache

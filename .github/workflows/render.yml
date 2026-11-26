@@ -49,7 +49,9 @@ jobs:
             log="log-$mode.txt"
             echo "--- mode = \"$mode\"  ->  $out"
 
-            if ! docker run --rm -v "$PWD":/work -w /work "$IMAGE" \
+            if ! docker run --rm --user "$(id -u):$(id -g)" \
+                 -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache \
+                 -v "$PWD":/work -w /work "$IMAGE" \
                  openscad -o "/work/$out" -D "mode=\"$mode\"" \
                  "${extra[@]}" "$MODEL" > "$log" 2>&1; then
               echo "::error::render režimu $mode selhal"
@@ -83,11 +85,41 @@ jobs:
           python3 tools/stlcheck.py out-print.stl   --components 6
           python3 tools/stlcheck.py out-pocket.stl  --components 1
 
+      - name: Jednotlivé díly
+        run: |
+          # mode = "part" slouží k exportu po dílech. Každý musí být
+          # samostatné vodotěsné těleso -- jinak se ve sliceru rozpadne.
+          for part in base lid clip pocket trowel; do
+            docker run --rm --user "$(id -u):$(id -g)" \
+              -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache \
+              -v "$PWD":/work -w /work "$IMAGE" \
+              openscad -o "out-part-$part.stl" -D 'mode="part"' \
+              -D "part_name=\"$part\"" "$MODEL" > "log-part-$part.txt" 2>&1
+            if grep -qE '^(ERROR|WARNING)' "log-part-$part.txt"; then
+              echo "::error::díl $part: chyby nebo varování"
+              grep -E '^(ERROR|WARNING)' "log-part-$part.txt"
+              exit 1
+            fi
+            python3 tools/stlcheck.py "out-part-$part.stl" --components 1
+          done
+
+      - name: DXF v repu odpovídá modelu
+        run: |
+          # DXF je commitnutý v exports/, protože je malý a textový. Musí ale
+          # odpovídat modelu -- výstup je mezi verzemi OpenSCADu byte-identický.
+          if ! cmp -s out-dxf.dxf exports/rugged-box-v2-panel-base.dxf; then
+            echo "::error::exports/rugged-box-v2-panel-base.dxf neodpovídá modelu -- spusť tools/export.sh a commitni"
+            exit 1
+          fi
+          echo "DXF odpovídá."
+
       - name: Nápis na víku přidá geometrii
         run: |
           # Když font chybí, text() nevygeneruje nic a nápis tiše zmizí.
           # Pozná se to tak, že počet trojúhelníků je stejný jako bez nápisu.
-          docker run --rm -v "$PWD":/work -w /work "$IMAGE" \
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache \
+            -v "$PWD":/work -w /work "$IMAGE" \
             openscad -o /work/out-nolabel.stl -D 'lid_label_text=""' "$MODEL" \
             > /dev/null 2>&1
           without=$(python3 tools/stlcheck.py out-nolabel.stl --print-facets)
