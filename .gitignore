@@ -29,3 +29,6 @@ __pycache__/
 
 # Lokální nastavení tisku (obsahuje API klíč tiskárny)
 tools/print.conf
+
+# Lokální helper pro render (cesty ke snapu)
+osc
