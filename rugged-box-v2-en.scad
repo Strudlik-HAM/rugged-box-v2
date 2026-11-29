@@ -391,7 +391,9 @@ col_gasket  = "#111111";
 col_insert  = "#2B2B33";
 
 /* [10 Insert for compartments] */
-// Optional TPU insert for one grid cell. The box builds the PLATE; the shapes
+// Optional TPU insert for one grid cell. It also works in a box without
+// compartments (compartments = "none") -- then the "cell" is the whole cavity.
+// The box builds the PLATE; the shapes
 // it should hold are in insert-cutouts.scad -- that is where hole diameters,
 // pockets, DXF cutouts and the like are changed. This file only handles the
 // plate.
@@ -487,8 +489,6 @@ assert(mode != "part" || valid_part(part_name),
        "part_name must be base, lid, clip, pocket or trowel");
 assert(!(mode == "part" && part_name == "pocket") || have_lid_pocket,
        "part_name = \"pocket\", but have_lid_pocket is false");
-assert(!have_insert || compartments != "none",
-       "the insert needs compartments: compartments must be \"grid\" or \"sizes\"");
 assert(!have_insert || insert_t < base_h,
        "the insert is taller than the inner height of the base: insert_t < base_h");
 assert(!have_insert || ins_w > 8 && ins_d > 8,
@@ -1725,8 +1725,15 @@ else                       assembly(open_angle);
    + It is not part of the shared layout: the gasket opening already holds
      the pocket and the trowel and there is no room elsewhere. Export it
      separately, part_name = "insert".
+   + The insert also works in a box without compartments
+     (compartments = "none"): the "cell" is then the whole cavity and the
+     plate comes out 209.4 x 114.4 mm. The original assert forbade it
+     needlessly -- deriving the size from comp_sx/comp_sy works for a single
+     cell too.
    + tests/insert-fit.scad in CI: the intersection with the assembly must be
-     zero; the negative control (insert_play = -1) gives 1121 mm3.
+     zero, in both configurations (with and without compartments). The
+     negative control (insert_play = -1) gives 1121 mm3, or 7741 mm3 without
+     compartments.
 
    CUSTOMIZER AND LANGUAGE VARIANTS
    + Section 1 is split into groups [1 Box dimensions] to [9 View and

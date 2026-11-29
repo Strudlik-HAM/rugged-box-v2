@@ -170,8 +170,15 @@ module insert_cutouts() {
 }
 ```
 
+**Krabice bez přihrádek taky funguje** (`compartments = "none"`) — pak je
+„buňka" celá dutina a vložka vyjde 209,4 × 114,4 mm.
+
 Tiskne se zvlášť (`mode = "part"`, `part_name = "insert"`), vodorovně, bez
-podpěr. CI ověřuje, že se deska do buňky vejde (`tests/insert-fit.scad`).
+podpěr. CI ověřuje, že se deska vejde — v obou konfiguracích
+(`tests/insert-fit.scad`).
+
+`insert-cutouts.scad` musí ležet **vedle modelu**; bez něj OpenSCAD ohlásí
+`Can't find include file`.
 
 ## Těsnění z TPU (volitelné)
 

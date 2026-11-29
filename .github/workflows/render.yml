@@ -175,28 +175,32 @@ jobs:
 
       - name: Vložka do přihrádky se vejde
         run: |
-          # Vložka má vůli insert_play proti stěnám buňky, takže průnik se
-          # sestavou musí být nula. Zmenšení vůle (insert_play = -1) dá
-          # přes 1000 mm3 a test spadne -- ověřeno.
-          docker run --rm --user "$(id -u):$(id -g)" \
-            -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache \
-            -v "$PWD":/work -w /work "$IMAGE" \
-            openscad -o /work/out-insert-fit.stl -D 'have_insert=true' \
-            tests/insert-fit.scad > log-insert-fit.txt 2>&1 || true
-          # Prázdný průnik vrací nenulový kód ("Current top level object is
-          # empty"), proto || true -- posuzuje se až podle obsahu souboru.
-          if grep -qE '^(ERROR|WARNING)' log-insert-fit.txt; then
-            echo "::error::test vložky vypsal chyby nebo varování"
-            grep -E '^(ERROR|WARNING)' log-insert-fit.txt
-            exit 1
-          fi
-          # Průnik prázdný = vložka se sestavou neprotíná, což je správně:
-          # OpenSCAD v tom případě soubor vůbec nevytvoří.
-          if [ -s out-insert-fit.stl ]; then
-            python3 tools/stlcheck.py out-insert-fit.stl --volume-lt 1
-          else
-            echo "průnik je prázdný -- vložka se sestavou neprotíná (správně)"
-          fi
+          # Vložka má vůli insert_play proti stěnám, takže průnik se sestavou
+          # musí být nula. Zmenšení vůle (insert_play = -1) dá přes 1000 mm3
+          # a test spadne -- ověřeno. Zkouší se obě konfigurace: s přihrádkami
+          # i bez nich (tam je "buňka" celá dutina).
+          fit() {
+            local name="$1"; shift
+            docker run --rm --user "$(id -u):$(id -g)" \
+              -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache \
+              -v "$PWD":/work -w /work "$IMAGE" \
+              openscad -o "/work/out-fit-$name.stl" -D 'have_insert=true' \
+              "$@" tests/insert-fit.scad > "log-fit-$name.txt" 2>&1 || true
+            if grep -qE '^(ERROR|WARNING)' "log-fit-$name.txt"; then
+              echo "::error::test vložky ($name) vypsal chyby nebo varování"
+              grep -E '^(ERROR|WARNING)' "log-fit-$name.txt"
+              exit 1
+            fi
+            # Prázdný průnik = vložka se sestavou neprotíná, což je správně:
+            # OpenSCAD v tom případě soubor vůbec nevytvoří (a vrátí kód 1).
+            if [ -s "out-fit-$name.stl" ]; then
+              python3 tools/stlcheck.py "out-fit-$name.stl" --volume-lt 1
+            else
+              echo "  $name: průnik prázdný (správně)"
+            fi
+          }
+          fit s-přihrádkami
+          fit bez-přihrádek -D 'compartments="none"'
 
       - name: Nápis na víku přidá geometrii
         run: |

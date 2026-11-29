@@ -391,7 +391,9 @@ col_gasket  = "#111111";
 col_insert  = "#2B2B33";
 
 /* [10 Vložka do přihrádek] */
-// Volitelná TPU vložka do jedné buňky mřížky. Krabice postaví DESKU; tvary,
+// Volitelná TPU vložka do jedné buňky mřížky. Funguje i v krabici bez
+// přihrádek (compartments = "none") -- pak je "buňka" celá dutina.
+// Krabice postaví DESKU; tvary,
 // které má držet, jsou v souboru insert-cutouts.scad -- tam se mění průměry
 // děr, kapsy, výřezy z DXF a podobně. Tady se řeší jen deska.
 
@@ -485,8 +487,6 @@ assert(mode != "part" || valid_part(part_name),
        "part_name musí být base, lid, clip, pocket nebo trowel");
 assert(!(mode == "part" && part_name == "pocket") || have_lid_pocket,
        "part_name = \"pocket\", ale have_lid_pocket je false");
-assert(!have_insert || compartments != "none",
-       "vložka potřebuje přihrádky: compartments musí být \"grid\" nebo \"sizes\"");
 assert(!have_insert || insert_t < base_h,
        "vložka je vyšší než vnitřní výška dna: insert_t < base_h");
 assert(!have_insert || ins_w > 8 && ins_d > 8,
@@ -1723,8 +1723,13 @@ else                       assembly(open_angle);
    + Deska leží 0,01 mm nad dnem dutiny ze stejného důvodu jako těsnění.
    + Do společného rozvržení nepatří: v otvoru těsnění už je kapsa a špachtle
      a jinde místo není. Export zvlášť, part_name = "insert".
-   + tests/insert-fit.scad v CI: průnik desky se sestavou musí být nula;
-     negativní kontrola (insert_play = -1) dá 1121 mm3.
+   + Vložka funguje i v krabici bez přihrádek (compartments = "none"):
+     "buňka" je pak celá dutina a deska vyjde 209,4 x 114,4 mm. Původní
+     assert to zakazoval zbytečně -- odvození rozměrů z comp_sx/comp_sy
+     funguje i pro jedinou buňku.
+   + tests/insert-fit.scad v CI: průnik desky se sestavou musí být nula,
+     a to v obou konfiguracích (s přihrádkami i bez). Negativní kontrola
+     (insert_play = -1) dá 1121 mm3, resp. 7741 mm3 bez přihrádek.
 
    CUSTOMIZER A JAZYKOVÉ VARIANTY
    + Sekce 1 je rozdělená do skupin [1 Rozměry krabičky] az
