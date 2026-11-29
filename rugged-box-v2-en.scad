@@ -383,6 +383,38 @@ col_clip    = "#B23A2E";
 col_panel   = "#8A8A8A";
 // TPU gasket colour
 col_gasket  = "#111111";
+// TPU insert colour
+col_insert  = "#2B2B33";
+
+/* [10 Insert for compartments] */
+// Optional TPU insert for one grid cell: a plate with a matrix of holes the
+// items are pressed into and held by friction. The hole is deliberately
+// smaller than the item -- by insert_grip. It is computed for a cell, not for
+// a merged compartment. Example: adapters between RF connectors (BNC, N, SMA).
+
+// Build the insert (a separate part; visible in the cell in the preview)
+have_insert   = false;
+// Cell the insert belongs to: [column, row] from the left hinge corner
+insert_cell   = [0, 0];
+// Insert thickness (mm); must be less than the inner height of the base
+insert_t      = 12;    // [4:0.5:40]
+// Thickness of the hole floors (mm); 0 = through holes
+insert_floor_t = 1.6;  // [0:0.2:6]
+// Diameter of the item the hole is for (mm)
+insert_item_d = 14.5;  // [3:0.5:60]
+// How much smaller the hole is than the item (mm on diameter) -- this grips
+insert_grip   = 0.4;   // [0:0.1:2]
+// Wall between holes (mm)
+insert_wall_t = 1.6;   // [0.8:0.2:6]
+// Play against the cell walls on each side (mm)
+insert_play   = 0.3;   // [0:0.05:1.5]
+// Hole pitch (mm); 0 = hole diameter + wall
+insert_pitch  = 0;     // [0:0.5:80]
+// Corner radius of the insert (mm)
+insert_r      = 3;     // [0:0.5:15]
+// Number of holes; 0 = as many as fit into the cell
+insert_cols   = 0;     // [0:1:20]
+insert_rows   = 0;     // [0:1:20]
 
 /* [Hidden] */
 // Derived values -- hidden in the Customizer, they change with the parameters above.
@@ -449,7 +481,7 @@ assert(lid_h   > 4*wall,   "lid_h must be > 4*wall (3 shell layers + rib)");
 // behaves like a numeric lookup in this version, hence a plain comparison
 function valid_part(n) =
     n == "base" || n == "lid" || n == "clip" || n == "pocket" ||
-    n == "trowel" || n == "gasket";
+    n == "trowel" || n == "gasket" || n == "insert";
 
 assert(bolt_d  < wall,     "bolt_d must be smaller than wall (otherwise the clip cannot pass through the wall)");
 assert(clip_sup_w > 2*wall, "clip_sup_w is too narrow, reduce the bolt diameter");
@@ -464,6 +496,14 @@ assert(mode != "part" || valid_part(part_name),
        "part_name must be base, lid, clip, pocket or trowel");
 assert(!(mode == "part" && part_name == "pocket") || have_lid_pocket,
        "part_name = \"pocket\", but have_lid_pocket is false");
+assert(!have_insert || compartments != "none",
+       "the insert needs compartments: compartments must be \"grid\" or \"sizes\"");
+assert(!have_insert || insert_t < base_h,
+       "the insert is taller than the inner height of the base: insert_t < base_h");
+assert(!have_insert || ins_hole > 2,
+       "the insert hole came out below 2 mm -- reduce insert_grip");
+assert(!have_insert || ins_w > 8 && ins_d > 8,
+       "the cell is too small for an insert (less than 8 mm after play)");
 assert(gasket_squish >= 0.10 && gasket_squish <= 0.40,
        "gasket_squish outside the sensible range 0.10 - 0.40");
 assert(gasket_w >= 1.2,
@@ -472,6 +512,8 @@ assert(gasket_chamfer > 0 && gasket_chamfer < gasket_w/2,
        "gasket_chamfer must be between 0 and half the cord width");
 assert(!(mode == "part" && part_name == "gasket") || have_gasket,
        "part_name = \"gasket\", but have_gasket is false");
+assert(!(mode == "part" && part_name == "insert") || have_insert,
+       "part_name = \"insert\", but have_insert is false");
 
 
 // adaptive arc resolution: small holes do not need 60 segments,
@@ -545,6 +587,22 @@ assert(compartments != "sizes" || (sum_v(comp_y) == 0 || sum_v(comp_y) + (n_comp
        "the sum of comp_y + dividers is larger than inner_y");
 assert(len(grid_mask) == 0 || (len(grid_mask) == n_comp_y && len(grid_mask[0]) == n_comp_x),
        "grid_mask must have n_comp_y rows of n_comp_x characters");
+// --- TPU insert: dimensions derived from the cell it belongs to -------------
+ins_col  = min(insert_cell[0], n_comp_x - 1);
+ins_row  = min(insert_cell[1], n_comp_y - 1);
+ins_w    = comp_sx[ins_col] - 2*insert_play;
+ins_d    = comp_sy[ins_row] - 2*insert_play;
+ins_hole = insert_item_d - insert_grip;              // the hole is smaller than the item
+ins_pitch = insert_pitch > 0 ? insert_pitch : ins_hole + 2*insert_wall_t;
+// The cavity corner is rounded, so an insert in a corner cell needs at least
+// that radius -- otherwise its corner pushes into the wall. Inner cells have
+// square corners and the rounding does not hurt.
+ins_corner_r = (5.5*wall - 2*fit_gap)/2;
+ins_r_eff    = max(insert_r, ins_corner_r + insert_play);
+
+// how many holes fit: n holes take n*diameter + (n-1)*wall, hence +wall up top
+ins_cols = insert_cols > 0 ? insert_cols : max(1, floor((ins_w + insert_wall_t)/ins_pitch));
+ins_rows = insert_rows > 0 ? insert_rows : max(1, floor((ins_d + insert_wall_t)/ins_pitch));
 assert(compartments == "none" || min_v(comp_sx) > 4*div_t, "some compartment is too narrow in width");
 assert(compartments == "none" || min_v(comp_sy) > 4*div_t, "some compartment is too narrow in depth");
 assert(lid_label_depth <= wall - 1.2,
@@ -766,6 +824,38 @@ module gasket_2d(shrink = 0) {
 // The gasket in its working position: in the base, resting on the groove bottom.
 // Used by the tests (tests/gasket-fit.scad), which verify that the rubber
 // fits and that the rib compresses it. Deliberately not part of the assembly preview.
+// TPU insert for a compartment: a plate with a matrix of holes the items are
+// pressed into. The hole is smaller than the item by insert_grip, so the TPU
+// grips it -- that is the whole principle, no latches or lids.
+// It prints flat, holes up, without supports.
+module insert() {
+    difference() {
+        // body: the cell footprint reduced by the play, with rounded corners
+        linear_extrude(height = insert_t, convexity = 4)
+            offset(r = ins_r_eff) offset(delta = -ins_r_eff)
+                square([ins_w, ins_d], center = true);
+
+        // holes: a grid centred on the plate, the floor keeps insert_floor_t
+        for (j = [0 : ins_rows - 1], i = [0 : ins_cols - 1])
+            translate([(i - (ins_cols - 1)/2)*ins_pitch,
+                       (j - (ins_rows - 1)/2)*ins_pitch,
+                       insert_floor_t])
+                cylinder(h = insert_t - insert_floor_t + 0.1,
+                         d = ins_hole, $fn = fn_for(ins_hole));
+    }
+}
+
+// The insert in its working position: in the chosen cell, resting on the
+// cavity floor. Used by the preview and by the fit test.
+module insert_in_cell() {
+    // 0.01 mm above the cavity floor: otherwise it lies face on face and
+    // boolean ops make "hairline" edges out of it (same as the gasket).
+    translate([-inner_x/2 + comp_starts_x[ins_col] + comp_sx[ins_col]/2,
+               -inner_y/2 + comp_starts_y[ins_row] + comp_sy[ins_row]/2,
+               wall + 0.01])
+        insert();
+}
+
 module gasket_in_groove() {
     // 0.01 mm above the groove bottom: otherwise the rubber would lie exactly on the
     // bottom, face on face. Coplanar faces decide boolean operations
@@ -1400,7 +1490,7 @@ module lid_closed() {
 // with_gasket: also draw the TPU gasket. The parameter exists because the clearance
 // test (tests/gasket-fit.scad) needs the assembly WITHOUT the rubber -- otherwise it
 // would measure the rubber against itself.
-module assembly(angle, with_gasket = have_gasket) {
+module assembly(angle, with_gasket = have_gasket, with_insert = have_insert) {
     body(base_h, false);
 
     // The gasket lies in the base groove. It is visible in the preview because the lid is
@@ -1408,6 +1498,7 @@ module assembly(angle, with_gasket = have_gasket) {
     // it would visually overlap the rib. That is physics, not a bug,
     // but it is not suitable for export in that state.
     if (with_gasket) tint(col_gasket) gasket_in_groove();
+    if (with_insert) tint(col_insert) insert_in_cell();
 
     // the lid and the clips turn about the real hinge axis
     swing(angle) {
@@ -1498,6 +1589,7 @@ module part_export() {
     else if (part_name == "pocket") pocket_layout(0, 0);
     else if (part_name == "trowel") sealing_trowel();
     else if (part_name == "gasket") tint(col_gasket) gasket();
+    else if (part_name == "insert") tint(col_insert) insert();
 }
 
 // ---------------------------------------------------------------------------
@@ -1635,6 +1727,27 @@ else                       assembly(open_angle);
      compressed and visually overlaps the rib; that is physics, not a bug.
    + have_gasket defaults to true so it can be seen in the preview.
      For a box without a gasket just switch it to false.
+
+   TPU INSERT FOR A COMPARTMENT (new feature, optional)
+   + have_insert + insert_cell: a plate with a matrix of holes for one grid
+     cell. Items are pressed into the holes and held by friction -- the hole
+     is smaller than the item by insert_grip. Example: adapters between RF
+     connectors (BNC, N, SMA, PL).
+   + Dimensions are derived from the cell: width and depth = comp_sx/comp_sy
+     minus 2*insert_play, number of holes = as many as fit at a pitch of hole
+     diameter + insert_wall_t. The defaults give 4 x 2 holes of 14.1 mm in a
+     68.7 x 37 mm cell.
+   + The corner radius must be at least the cavity radius (ins_corner_r =
+     (5.5*wall - 2*fit_gap)/2), otherwise the insert in a corner cell pushes
+     into the rounded wall. The test found it: a 60.5 mm3 collision.
+   + The insert sits 0.01 mm above the cavity floor for the same reason as
+     the gasket -- otherwise it lies face on face.
+   + It is not part of the shared layout: the gasket opening already holds the
+     pocket and the trowel and there is no room elsewhere. Export it
+     separately, part_name = "insert".
+   + tests/insert-fit.scad in CI: the intersection with the assembly must be
+     zero. The negative control (insert_play = -1) gives 1121 mm3, so the
+     test has teeth.
 
    CUSTOMIZER AND LANGUAGE VARIANTS
    + Section 1 is split into groups [1 Box dimensions] to [9 View and

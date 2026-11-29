@@ -136,6 +136,38 @@ Výchozí tloušťky počítají s 0,4 mm tryskou. Pro 0,6 mm nastav
 `pocket_plate_t = 1.8` — vyjdou přesně tři perimetry, kdežto 1,6 mm jsou dva
 a tenká mezera. Ostatní stěny jsou nad 1,8 mm bezpečně.
 
+## TPU vložka do přihrádky (volitelné)
+
+Pro jednu buňku mřížky jde postavit vložku z TPU: desku s maticí děr, do
+kterých se předměty vmáčknou a guma je drží třením. Příklad použití: redukce
+mezi VF konektory (BNC, N, SMA, PL, 7/16).
+
+| parametr | výchozí | význam |
+|---|---|---|
+| `have_insert` | `false` | postavit vložku |
+| `insert_cell` | `[0, 0]` | buňka `[sloupec, řada]` od pantového rohu |
+| `insert_t` | `12` | tloušťka vložky |
+| `insert_item_d` | `14,5` | průměr předmětu (mm) |
+| `insert_grip` | `0,4` | o kolik je díra menší = sevření |
+| `insert_wall_t` | `1,6` | stěna mezi dírami |
+| `insert_floor_t` | `1,6` | dno děr (0 = průchozí) |
+| `insert_play` | `0,3` | vůle proti stěnám buňky |
+
+Počet děr se dopočítá (`insert_cols`/`insert_rows` = 0) — výchozí nastavení dá
+**4 × 2 díry o průměru 14,1 mm** do buňky 68,7 × 37 mm. Poloměr rohů musí být
+aspoň poloměr dutiny, jinak se vložka v rohové buňce zarazí do zaoblené stěny
+(řeší `ins_corner_r`, odvozený).
+
+Tiskne se zvlášť — do společného rozvržení se nevejde:
+
+```bash
+openscad -o insert.stl -D 'mode="part"' -D 'part_name="insert"' \
+         -D 'have_insert=true' rugged-box-v2.scad
+```
+
+TPU, vodorovně dírami nahoru, bez podpěr. CI ověřuje, že se do buňky vejde
+(`tests/insert-fit.scad` — průnik se dnem musí být nula).
+
 ## Těsnění z TPU (volitelné)
 
 Drážka a lišta jsou navržené na plast na plast. Když je potřeba vyšší

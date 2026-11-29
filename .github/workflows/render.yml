@@ -126,10 +126,11 @@ jobs:
         run: |
           # mode = "part" slouží k exportu po dílech. Každý musí být
           # samostatné vodotěsné těleso -- jinak se ve sliceru rozpadne.
-          for part in base lid clip pocket trowel gasket; do
+          for part in base lid clip pocket trowel gasket insert; do
             extra=()
-            # těsnění je volitelné, zapíná se parametrem have_gasket
+            # volitelné díly se zapínají svým parametrem
             [ "$part" = "gasket" ] && extra=(-D 'have_gasket=true')
+            [ "$part" = "insert" ] && extra=(-D 'have_insert=true')
             docker run --rm --user "$(id -u):$(id -g)" \
               -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache \
               -v "$PWD":/work -w /work "$IMAGE" \
@@ -171,6 +172,23 @@ jobs:
             exit 1
           fi
           python3 tools/stlcheck.py out-gasket-fit.stl --volume-lt 800
+
+      - name: Vložka do přihrádky se vejde
+        run: |
+          # Vložka má vůli insert_play proti stěnám buňky, takže průnik se
+          # sestavou musí být nula. Zmenšení vůle (insert_play = -1) dá
+          # přes 1000 mm3 a test spadne -- ověřeno.
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache \
+            -v "$PWD":/work -w /work "$IMAGE" \
+            openscad -o /work/out-insert-fit.stl -D 'have_insert=true' \
+            tests/insert-fit.scad > log-insert-fit.txt 2>&1
+          if grep -qE '^(ERROR|WARNING)' log-insert-fit.txt; then
+            echo "::error::test vložky vypsal chyby nebo varování"
+            grep -E '^(ERROR|WARNING)' log-insert-fit.txt
+            exit 1
+          fi
+          python3 tools/stlcheck.py out-insert-fit.stl --volume-lt 1
 
       - name: Nápis na víku přidá geometrii
         run: |

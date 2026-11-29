@@ -383,6 +383,38 @@ col_clip    = "#B23A2E";
 col_panel   = "#8A8A8A";
 // Barva TPU těsnění
 col_gasket  = "#111111";
+// Barva TPU vložky do přihrádky
+col_insert  = "#2B2B33";
+
+/* [10 Vložka do přihrádek] */
+// Volitelná vložka z TPU do jedné buňky mřížky: deska s maticí děr, do kterých
+// se předměty vmáčknou a guma je drží třením. Díra je záměrně menší než
+// předmět -- o insert_grip. Počítá se pro buňku, ne pro sloučenou přihrádku.
+// Příklad použití: redukce mezi VF konektory (BNC, N, SMA, PL, 7/16).
+
+// Postavit vložku (samostatný díl; v náhledu je vidět v buňce)
+have_insert   = false;
+// Buňka, do které vložka patří: [sloupec, řada] od levého pantového rohu
+insert_cell   = [0, 0];
+// Tloušťka vložky (mm); musí být menší než vnitřní výška dna
+insert_t      = 12;    // [4:0.5:40]
+// Tloušťka dna děr (mm); 0 = díry průchozí
+insert_floor_t = 1.6;  // [0:0.2:6]
+// Průměr předmětu, pro který je díra (mm)
+insert_item_d = 14.5;  // [3:0.5:60]
+// O kolik je díra menší než předmět (mm na průměr) -- tohle dělá sevření
+insert_grip   = 0.4;   // [0:0.1:2]
+// Stěna mezi dírami (mm)
+insert_wall_t = 1.6;   // [0.8:0.2:6]
+// Vůle proti stěnám buňky na každou stranu (mm)
+insert_play   = 0.3;   // [0:0.05:1.5]
+// Rozteč děr (mm); 0 = dopočítat jako průměr díry + stěna
+insert_pitch  = 0;     // [0:0.5:80]
+// Poloměr rohů vložky (mm)
+insert_r      = 3;     // [0:0.5:15]
+// Počet děr; 0 = dopočítat, kolik se do buňky vejde
+insert_cols   = 0;     // [0:1:20]
+insert_rows   = 0;     // [0:1:20]
 
 /* [Hidden] */
 // Odvozené hodnoty -- v Customizeru se neukazují, mění se s parametry výše.
@@ -448,7 +480,7 @@ assert(lid_h   > 4*wall,   "lid_h musí být > 4*wall (3 vrstvy pláště + liš
 // se v této verzi chová jako číselné hledání, proto obyčejné porovnání
 function valid_part(n) =
     n == "base" || n == "lid" || n == "clip" || n == "pocket" ||
-    n == "trowel" || n == "gasket";
+    n == "trowel" || n == "gasket" || n == "insert";
 
 assert(bolt_d  < wall,     "bolt_d musí být menší než wall (jinak klip neprojde stěnou)");
 assert(clip_sup_w > 2*wall, "clip_sup_w je příliš úzké, zmenši průměr šroubu");
@@ -463,6 +495,14 @@ assert(mode != "part" || valid_part(part_name),
        "part_name musí být base, lid, clip, pocket nebo trowel");
 assert(!(mode == "part" && part_name == "pocket") || have_lid_pocket,
        "part_name = \"pocket\", ale have_lid_pocket je false");
+assert(!have_insert || compartments != "none",
+       "vložka potřebuje přihrádky: compartments musí být \"grid\" nebo \"sizes\"");
+assert(!have_insert || insert_t < base_h,
+       "vložka je vyšší než vnitřní výška dna: insert_t < base_h");
+assert(!have_insert || ins_hole > 2,
+       "díra vložky vyšla menší než 2 mm -- zmenši insert_grip");
+assert(!have_insert || ins_w > 8 && ins_d > 8,
+       "buňka je na vložku moc malá (po odečtení vůle zbylo méně než 8 mm)");
 assert(gasket_squish >= 0.10 && gasket_squish <= 0.40,
        "gasket_squish mimo rozumný rozsah 0,10 - 0,40");
 assert(gasket_w >= 1.2,
@@ -471,6 +511,8 @@ assert(gasket_chamfer > 0 && gasket_chamfer < gasket_w/2,
        "gasket_chamfer musí být mezi 0 a polovinou šířky šňůry");
 assert(!(mode == "part" && part_name == "gasket") || have_gasket,
        "part_name = \"gasket\", ale have_gasket je false");
+assert(!(mode == "part" && part_name == "insert") || have_insert,
+       "part_name = \"insert\", ale have_insert je false");
 
 
 // adaptivní rozlišení oblouků: malé díry nepotřebují 60 segmentů,
@@ -544,6 +586,22 @@ assert(compartments != "sizes" || (sum_v(comp_y) == 0 || sum_v(comp_y) + (n_comp
        "součet comp_y + přepážky je větší než inner_y");
 assert(len(grid_mask) == 0 || (len(grid_mask) == n_comp_y && len(grid_mask[0]) == n_comp_x),
        "grid_mask musí mít n_comp_y řádků o n_comp_x znacích");
+// --- TPU vložka: rozměry odvozené z buňky, do které patří ------------------
+ins_col  = min(insert_cell[0], n_comp_x - 1);
+ins_row  = min(insert_cell[1], n_comp_y - 1);
+ins_w    = comp_sx[ins_col] - 2*insert_play;
+ins_d    = comp_sy[ins_row] - 2*insert_play;
+ins_hole = insert_item_d - insert_grip;              // díra je menší než předmět
+ins_pitch = insert_pitch > 0 ? insert_pitch : ins_hole + 2*insert_wall_t;
+// Roh dutiny je zaoblený, takže vložka v rohové buňce musí mít aspoň stejný
+// poloměr -- jinak se rohem zarazí do stěny. Vnitřní buňky mají rohy pravé,
+// jim zaoblení nevadí.
+ins_corner_r = (5.5*wall - 2*fit_gap)/2;
+ins_r_eff    = max(insert_r, ins_corner_r + insert_play);
+// kolik děr se vejde: n děr zabere n*průměr + (n-1)*stěna, proto +stěna v čitateli
+ins_cols = insert_cols > 0 ? insert_cols : max(1, floor((ins_w + insert_wall_t)/ins_pitch));
+ins_rows = insert_rows > 0 ? insert_rows : max(1, floor((ins_d + insert_wall_t)/ins_pitch));
+
 assert(compartments == "none" || min_v(comp_sx) > 4*div_t, "některá přihrádka je na šířku příliš úzká");
 assert(compartments == "none" || min_v(comp_sy) > 4*div_t, "některá přihrádka je na hloubku příliš úzká");
 assert(lid_label_depth <= wall - 1.2,
@@ -767,6 +825,38 @@ module gasket_2d(shrink = 0) {
 // Těsnění v pracovní poloze: ve dně, dosedlé na dno drážky.
 // Slouží pro testy (tests/gasket-fit.scad), kde se ověřuje, že se guma
 // vejde a že ji lišta stlačí. V náhledu sestavy záměrně není.
+// TPU vložka do přihrádky: deska s maticí děr, do kterých se předměty
+// vmáčknou. Díra je o insert_grip menší než předmět, takže je guma drží
+// třením -- to je celý princip, žádné zámky ani víčka.
+// Tiskne se vodorovně, dírami nahoru, bez podpěr.
+module insert() {
+    difference() {
+        // tělo: půdorys buňky zmenšený o vůli, se zaoblenými rohy
+        linear_extrude(height = insert_t, convexity = 4)
+            offset(r = ins_r_eff) offset(delta = -ins_r_eff)
+                square([ins_w, ins_d], center = true);
+
+        // díry: mřížka vycentrovaná v desce, dno nechává insert_floor_t
+        for (j = [0 : ins_rows - 1], i = [0 : ins_cols - 1])
+            translate([(i - (ins_cols - 1)/2)*ins_pitch,
+                       (j - (ins_rows - 1)/2)*ins_pitch,
+                       insert_floor_t])
+                cylinder(h = insert_t - insert_floor_t + 0.1,
+                         d = ins_hole, $fn = fn_for(ins_hole));
+    }
+}
+
+// Vložka v pracovní poloze: ve zvolené buňce, dnem na dně dutiny.
+// Slouží pro náhled a pro test, že se do buňky opravdu vejde.
+module insert_in_cell() {
+    // 0,01 mm nad dnem dutiny: jinak leží plochou na ploše a booleovské
+    // operace z toho dělají hrany "o chlup" (stejně jako u těsnění).
+    translate([-inner_x/2 + comp_starts_x[ins_col] + comp_sx[ins_col]/2,
+               -inner_y/2 + comp_starts_y[ins_row] + comp_sy[ins_row]/2,
+               wall + 0.01])
+        insert();
+}
+
 module gasket_in_groove() {
     // 0,01 mm nad dnem drážky: guma by jinak ležela přesně na dně, tedy
     // plocha na ploše. Koplanární plochy rozhodují v booleovských operacích
@@ -1400,10 +1490,10 @@ module lid_closed() {
 //   Panel a špachtle mají v náhledu jen orientační význam ("%" = průhledné,
 //   do exportu se nedostanou).
 // ---------------------------------------------------------------------------
-// with_gasket: kreslit i TPU těsnění. Parametr existuje proto, že test
-// vůle (tests/gasket-fit.scad) potřebuje sestavu BEZ gumy -- jinak by
-// počítal gumu samu se sebou.
-module assembly(angle, with_gasket = have_gasket) {
+// with_gasket / with_insert: kreslit i TPU díly. Parametry existují proto,
+// že testy vůle (tests/*-fit.scad) potřebují sestavu BEZ nich -- jinak by
+// počítaly díl sám se sebou.
+module assembly(angle, with_gasket = have_gasket, with_insert = have_insert) {
     body(base_h, false);
 
     // Těsnění leží v drážce dna. V náhledu je vidět, protože víko je
@@ -1411,6 +1501,7 @@ module assembly(angle, with_gasket = have_gasket) {
     // takže by se s lištou vizuálně překrývalo. To je fyzika, ne chyba,
     // ale do exportu se v takovém stavu nehodí.
     if (with_gasket) tint(col_gasket) gasket_in_groove();
+    if (with_insert) tint(col_insert) insert_in_cell();
 
     // víko i klipy se otáčejí kolem skutečné osy pantu
     swing(angle) {
@@ -1478,6 +1569,7 @@ module print_layout() {
         translate([gask_cx - 10,
                    gask_cy - nest_y + layout_gap + 1.6, 0])
             sealing_trowel();
+
     }
 
     // bez těsnění zůstává kapsa i špachtle tam, kde byly dřív
@@ -1501,6 +1593,7 @@ module part_export() {
     else if (part_name == "pocket") pocket_layout(0, 0);
     else if (part_name == "trowel") sealing_trowel();
     else if (part_name == "gasket") tint(col_gasket) gasket();
+    else if (part_name == "insert") tint(col_insert) insert();
 }
 
 // ---------------------------------------------------------------------------
@@ -1638,6 +1731,24 @@ else                       assembly(open_angle);
      stlačená a s lištou se vizuálně překrývá; to je fyzika, ne chyba.
    + have_gasket je ve výchozím stavu true, aby byla v náhledu vidět.
      Pro krabici bez těsnění stačí přepnout na false.
+
+   TPU VLOŽKA DO PŘIHRÁDKY (nová funkce, volitelné)
+   + have_insert + insert_cell: deska s maticí děr do jedné buňky mřížky.
+     Předměty se do děr vmáčknou a guma je drží třením -- díra je o insert_grip
+     menší než předmět. Příklad: redukce mezi VF konektory (BNC, N, SMA, PL).
+   + Rozměry se odvozují z buňky: šířka a hloubka = comp_sx/comp_sy minus
+     2*insert_play, počet děr = kolik se vejde při rozteči průměr díry +
+     insert_wall_t. Výchozí nastavení dá 4 x 2 díry 14,1 mm do buňky
+     68,7 x 37 mm.
+   + Poloměr rohů musí být aspoň poloměr dutiny (ins_corner_r =
+     (5,5*wall - 2*fit_gap)/2), jinak se vložka v rohové buňce zarazí do
+     zaoblené stěny. Našel to test: kolize 60,5 mm3 v rohu.
+   + Vložka leží 0,01 mm nad dnem dutiny ze stejného důvodu jako těsnění --
+     jinak leží plochou na ploše.
+   + Do společného rozvržení nepatří: v otvoru těsnění už je kapsa a špachtle
+     a jinde místo není. Export zvlášť, part_name = "insert".
+   + tests/insert-fit.scad v CI: průnik vložky se sestavou musí být nula.
+     Negativní kontrola (insert_play = -1) dá 1121 mm3, takže test má zuby.
 
    CUSTOMIZER A JAZYKOVÉ VARIANTY
    + Sekce 1 je rozdělená do skupin [1 Rozměry krabičky] az
