@@ -25,7 +25,7 @@
                na malé podložce, kde se nevejde do společného rozvržení.
      dxf       jen 2D obrys panelu.
      part      jeden díl podle part_name (base / lid / clip / pocket /
-               trowel). Pro export po dílech, kdy chceš každý soubor
+               trowel / gasket). Pro export po dílech, kdy chceš každý soubor
                nahrát do sliceru zvlášť. Kapsa je tu totéž co mode = "pocket".
    ----------------------------------------------------------------------------
    PŘIHRÁDKY (parametry v sekci 1, výpočet v sekci 2b, geometrie v sekci 4)
@@ -104,6 +104,29 @@
      5    samostatné díly             -- panel, klip, špachtle
      6    sestavení / rozvržení       -- co kam v náhledu a na podložce
      7    přepínač režimu
+   ----------------------------------------------------------------------------
+   TĚSNĚNÍ Z TPU (volitelné, have_gasket)
+
+     Drážka a lišta jsou navržené na plast na plast -- lišta ve víku zajede
+     do drážky ve dnu a spoj těsní dotykem. Když je potřeba vyšší vodotěsnost,
+     vloží se do drážky měkká šňůra z TPU, kterou lišta stlačí.
+
+       have_gasket     true = postavit šňůru jako samostatný díl
+       gasket_squish   stlačení lištou (0,25 = 25 %); TPU 95A snese 20-30 %
+       gasket_play     vůle ke stěnám drážky; 0 = natěsno (šňůra drží sama)
+       gasket_chamfer  zkosení horní hrany 45 stupňů
+
+     Rozměry se nezadávají -- odvodí se z drážky a lišty (viz sekce 1):
+     výška ze stlačení, šířka ze světlosti drážky u dna. Při výchozím
+     nastavení vyjde šňůra 1,85 mm široká a 2,33 mm vysoká.
+
+     TISK: vodorovně, plochou na podložku, bez podpěr. Doporučená výplň
+     100 %, 4-5 obrysů, žádná podpěra. Šňůra není součástí společného
+     rozvržení (mode = "print") -- tiskni ji zvlášť přes
+     mode = "part", part_name = "gasket".
+
+     V náhledu sestavy šňůra není: v zavřeném stavu je stlačená, takže by
+     v tuhém modelu vypadala jako kolize.
    ----------------------------------------------------------------------------
    NÁPIS NA VÍKU (parametr lid_label_text)
 
@@ -285,10 +308,11 @@ col_pocket  = "#E0762E"; // límec kapsy (označuje obrys kapsy)
 col_rib     = "#6E9B5A"; // těsnicí lišta na víku
 col_clip    = "#B23A2E"; // klipy
 col_panel   = "#8A8A8A"; // čelní panel
+col_gasket  = "#3F3F46"; // TPU těsnění
 
 /* --- zobrazení, rozvržení na podložku --- */
 mode        = "preview";   // [preview:print:pocket:part:dxf]
-part_name   = "base";      // [base:lid:clip:pocket:trowel] jen pro mode = "part"
+part_name   = "base";      // [base:lid:clip:pocket:trowel:gasket] pro mode = "part"
 open_angle  = 120;         // [0:150]  úhel otevření víka v náhledu
 layout_gap  = 6;           // mezera mezi díly při tisku
 layout_pocket = true;      // false = kapsu do rozvržení nedávej (tiskni ji
@@ -303,9 +327,27 @@ fn_scale    = 1.2;         // [0.6:0.1:2]  jemnost oblouků; 1,2 ~ shodná s ori
 outer_x  = inner_x + 4*wall;                       // 224,0
 outer_y  = inner_y + 4*wall;                       // 129,0
 outer_h  = (wall + base_h) + (wall + lid_h);       // 54,35 zavřená krabička
+// TPU těsnění do drážky -- volitelné, pro vyšší vodotěsnost
+have_gasket    = false;   // true = postavit těsnicí šňůru jako samostatný díl
+gasket_squish  = 0.25;    // stlačení lištou v zavřeném stavu (0,10 - 0,40)
+gasket_play    = 0.1;     // vůle ke stěnám drážky na jednu stranu
+                          // (0 = natěsno, šňůra pak v drážce drží sama)
+gasket_chamfer = 0.4;     // zkosení horní hrany (45 stupňů)
+
 rib_h    = 0.5*wall;                               // výška těsnicí lišty
 groove_h = wall + 0.1;                             // hloubka drážky (0,1 nad okraj)
 n_clips  = two_sided ? 4 : 2;
+
+// Rozměry šňůry se neodvozují odhadnutím, ale z drážky a lišty.
+//   gasket_space  volný svislý prostor mezi dnem drážky a hrotem lišty;
+//                 0,1 se odečítá proto, že drážka ční 0,1 mm nad okraj
+//   gasket_h      výška šňůry tak, aby ji lišta stlačila o gasket_squish
+//   gasket_w      světlost drážky v nejužším místě (u dna) minus vůle
+gasket_space = groove_h - 0.1 - rib_h;
+gasket_h     = gasket_space/(1 - gasket_squish);
+gasket_out_d = 6.5*wall + 2*fit_gap - 2*gasket_play;
+gasket_in_d  = 5.5*wall - 2*fit_gap + 2*gasket_play;
+gasket_w     = (gasket_out_d - gasket_in_d)/2;
 
 // velikost písma nápisu na víku (0 = automaticky)
 lid_label_size_eff = lid_label_size == 0 ? inner_x/16 : lid_label_size;
@@ -329,7 +371,8 @@ assert(lid_h   > 4*wall,   "lid_h musí být > 4*wall (3 vrstvy pláště + liš
 // platné hodnoty part_name (pro mode = "part"); search() na vektor řetězců
 // se v této verzi chová jako číselné hledání, proto obyčejné porovnání
 function valid_part(n) =
-    n == "base" || n == "lid" || n == "clip" || n == "pocket" || n == "trowel";
+    n == "base" || n == "lid" || n == "clip" || n == "pocket" ||
+    n == "trowel" || n == "gasket";
 
 assert(bolt_d  < wall,     "bolt_d musí být menší než wall (jinak klip neprojde stěnou)");
 assert(clip_sup_w > 2*wall, "clip_sup_w je příliš úzké, zmenši průměr šroubu");
@@ -344,6 +387,14 @@ assert(mode != "part" || valid_part(part_name),
        "part_name musí být base, lid, clip, pocket nebo trowel");
 assert(!(mode == "part" && part_name == "pocket") || have_lid_pocket,
        "part_name = \"pocket\", ale have_lid_pocket je false");
+assert(gasket_squish >= 0.10 && gasket_squish <= 0.40,
+       "gasket_squish mimo rozumný rozsah 0,10 - 0,40");
+assert(gasket_w >= 1.2,
+       "šňůra by byla tenčí než 1,2 mm -- zmenši gasket_play");
+assert(gasket_chamfer > 0 && gasket_chamfer < gasket_w/2,
+       "gasket_chamfer musí být mezi 0 a polovinou šířky šňůry");
+assert(!(mode == "part" && part_name == "gasket") || have_gasket,
+       "part_name = \"gasket\", ale have_gasket je false");
 
 
 // adaptivní rozlišení oblouků: malé díry nepotřebují 60 segmentů,
@@ -618,6 +669,45 @@ module seal_rib() {
             rounded_layer(inner_x, inner_y, 7*wall, 6.5*wall, rib_h + 0.2);
             translate([0, 0, -0.05]) rounded_layer(inner_x, inner_y, 5*wall, 5.5*wall, rib_h + 0.25);
         }
+}
+
+// Těsnicí šňůra z TPU do drážky dna (have_gasket). Samostatný díl: tiskne se
+// vodorovně, takže nepotřebuje podpěry, a do drážky se jen vloží.
+// Půdorys kopíruje drážku v jejím nejužším místě (u dna) zmenšený o vůli,
+// takže výš se šňůra do rozšiřujícího se profilu vejde vždy.
+module gasket_2d(shrink = 0) {
+    difference() {
+        hull() for (sx = [-1, 1], sy = [-1, 1])
+            translate([sx*(inner_x/2 - 2*wall), sy*(inner_y/2 - 2*wall)])
+                circle(d = gasket_out_d - 2*shrink, $fn = fn_for(gasket_out_d));
+        hull() for (sx = [-1, 1], sy = [-1, 1])
+            translate([sx*(inner_x/2 - 2*wall), sy*(inner_y/2 - 2*wall)])
+                circle(d = gasket_in_d + 2*shrink, $fn = fn_for(gasket_in_d));
+    }
+}
+
+// Těsnění v pracovní poloze: ve dně, dosedlé na dno drážky.
+// Slouží pro testy (tests/gasket-fit.scad), kde se ověřuje, že se guma
+// vejde a že ji lišta stlačí. V náhledu sestavy záměrně není.
+module gasket_in_groove() {
+    translate([0, 0, base_h]) gasket();
+}
+
+module gasket() {
+    straight_h = gasket_h - gasket_chamfer;
+
+    // spodní část s plným průřezem
+    linear_extrude(height = straight_h, convexity = 4) gasket_2d();
+
+    // Zkosený vršek (45 stupňů) se staví po vrstvách. Hull() dvou prstenců
+    // by nefungoval: hull je konvexní obal celého obrysu, takže by díru
+    // uprostřed vyplnil deskou. Vrstvy se překrývají o 0,01 mm, aby spoj
+    // byl vodotěsný.
+    steps = 8;
+    for (i = [0 : steps - 1])
+        translate([0, 0, straight_h + i*gasket_chamfer/steps])
+            linear_extrude(height = gasket_chamfer/steps + 0.01, convexity = 4)
+                gasket_2d(gasket_chamfer*(i + 1)/steps);
 }
 
 // ---------------------------------------------------------------------------
@@ -1283,6 +1373,7 @@ module part_export() {
     // kapsa jde stejnou cestou jako mode = "pocket", aby byl výstup shodný
     else if (part_name == "pocket") pocket_layout(0, 0);
     else if (part_name == "trowel") sealing_trowel();
+    else if (part_name == "gasket") tint(col_gasket) gasket();
 }
 
 // ---------------------------------------------------------------------------
@@ -1399,6 +1490,23 @@ else                       assembly(open_angle);
    + Otočení: text se řeže do spodní plochy víka, takže se otáčí o 180
      stupňů (lid_label_flip). Ověřeno renderem všech čtyř variant:
      bez otočení a se zrcadlením je nápis vzhůru nohama nebo zrcadlově.
+
+   TĚSNĚNÍ Z TPU (nová funkce, volitelné)
+   + have_gasket + gasket_squish / gasket_play / gasket_chamfer: šňůra do
+     stávající drážky dna, kterou lišta na víku stlačí. Pro vyšší
+     vodotěsnost než plast na plast.
+   + Rozměry se neodhadují, ale odvozují: gasket_space = groove_h - 0,1 -
+     rib_h = 1,75 mm volného prostoru, z něj výška přes požadované stlačení
+     (2,33 mm při 25 %) a šířka ze světlosti drážky u dna (1,85 mm s vůlí
+     0,1 mm na stranu). Střed šňůry vychází na 6*wall, tedy přesně pod
+     střed lišty -- to není náhoda, obojí vychází ze stejných obrysů.
+   + Tiskne se vodorovně (linear_extrude půdorysu), takže bez podpěr;
+     vršek má 45stupňové zkosení, aby se guma snáz vmáčkla do drážky.
+   + Do společného rozvržení (mode = "print") nepatří -- obvod 215 x 120 mm
+     by se na podložku vedle ostatních dílů nevešel. Export zvlášť:
+     mode = "part", part_name = "gasket".
+   + V náhledu sestavy záměrně není: v zavřeném stavu je stlačená o 25 %,
+     takže by tuhý model ukazoval kolizi, která ve skutečnosti není.
 
    EXPORT PO DÍLECH (nová funkce)
    + mode = "part" + part_name (base / lid / clip / pocket / trowel):

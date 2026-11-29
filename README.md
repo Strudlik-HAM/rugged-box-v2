@@ -45,7 +45,7 @@ používá `textmetrics()`; na verzích, které ho nemají, se nápis nevygeneru
 | `preview` | dno + otevřené víko okolo skutečné osy pantu, klipy, kapsa zalevená ve víku |
 | `print` | všechny díly rozložené na podložku, každý zvlášť, Z = 0 |
 | `pocket` | jen kapsa (pro tisk na malé podložce) |
-| `part` | jeden díl podle `part_name` (`base` / `lid` / `clip` / `pocket` / `trowel`) |
+| `part` | jeden díl podle `part_name` (`base` / `lid` / `clip` / `pocket` / `trowel` / `gasket`) |
 | `dxf` | 2D obrys panelu pro laser (vyžaduje `have_panel_base` nebo `have_panel_lid`) |
 
 ## Hlavní parametry
@@ -84,6 +84,41 @@ Výchozí nastavení dá sestavu **224 × 129 × 54,4 mm**.
 
 ![Otevřená krabice s přihrádkami 3 × 3](docs/open.png)
 
+## Těsnění z TPU (volitelné)
+
+Drážka a lišta jsou navržené na plast na plast. Když je potřeba vyšší
+vodotěsnost, vloží se do drážky TPU šňůra, kterou lišta stlačí.
+
+![TPU těsnění do drážky](docs/gasket.png)
+
+| parametr | výchozí | význam |
+|---|---|---|
+| `have_gasket` | `false` | postavit těsnění jako samostatný díl |
+| `gasket_squish` | `0,25` | stlačení lištou v zavřeném stavu (0,10–0,40) |
+| `gasket_play` | `0,1` | vůle ke stěnám drážky (0 = natěsno, šňůra drží sama) |
+| `gasket_chamfer` | `0,4` | zkosení horní hrany (45°) |
+
+Rozměry se nezadávají — odvodí se z drážky a lišty: volný prostor mezi dnem
+drážky a hrotem lišty je `groove_h - 0,1 - rib_h` = 1,75 mm, z něj výška
+přes požadované stlačení; šířka je světlost drážky u dna. Výchozí šňůra je
+**1,85 mm široká a 2,33 mm vysoká**, obvod 218,8 × 123,8 mm. Střed šňůry
+vychází na 6·`wall`, tedy přesně pod střed lišty.
+
+Export samostatně (není součástí společného rozvržení — obvod by se na
+podložku vedle ostatních dílů nevešel):
+
+```bash
+openscad -o gasket.stl -D 'mode="part"' -D 'part_name="gasket"' \
+         -D 'have_gasket=true' rugged-box-v2.scad
+```
+
+Tisk: vodorovně, plochou na podložku, bez podpěr, výplň 100 %, 4–5 obrysů.
+
+V náhledu sestavy těsnění není: v zavřeném stavu je stlačené o 25 %, takže by
+tuhý model ukazoval kolizi, která ve skutečnosti není. CI ale ověřuje, že se
+guma do drážky opravdu vejde — průnik se zavřenou krabicí musí zůstat pod
+800 mm³, což je samo stlačení lištou (`tests/gasket-fit.scad`).
+
 ## Výstupy pro tisk a laser
 
 `tools/export.sh` vyrenderuje všechno, co patří do Release:
@@ -92,6 +127,7 @@ Výchozí nastavení dá sestavu **224 × 129 × 54,4 mm**.
 |---|---|
 | `dist/rugged-box-v2-print.stl` | všech 6 dílů rozložených na podložku |
 | `dist/rugged-box-v2-{base,lid,clip,pocket,trowel}.stl` | jednotlivé díly, každý zvlášť |
+| `dist/rugged-box-v2-gasket.stl` | volitelné TPU těsnění do drážky |
 | `dist/rugged-box-v2-panel-base.dxf` | obrys panelu pro laser |
 
 Jednotlivé díly se hodí, když chceš každé části jinou výplň nebo ji tisknout

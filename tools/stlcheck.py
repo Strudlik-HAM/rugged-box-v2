@@ -114,6 +114,10 @@ def main():
                     help="požadovaný počet samostatných dílů")
     ap.add_argument("--facets-gt", type=int,
                     help="požadovaný minimální počet trojúhelníků (přísně větší)")
+    ap.add_argument("--volume-lt", type=float,
+                    help="objem musí být menší než tahle hodnota (mm3)")
+    ap.add_argument("--volume-gt", type=float,
+                    help="objem musí být větší než tahle hodnota (mm3)")
     ap.add_argument("--print-facets", action="store_true",
                     help="vypsat jen počet trojúhelníků (pro skripty)")
     args = ap.parse_args()
@@ -137,7 +141,8 @@ def main():
         print(f"trojúhelníků:  {facets}")
         print(f"rozměry:       {max(xs) - min(xs):.2f} × "
               f"{max(ys) - min(ys):.2f} × {max(zs) - min(zs):.2f} mm")
-        print(f"objem:         {volume(tris):.1f} mm³")
+        vol = volume(tris)
+        print(f"objem:         {vol:.1f} mm³")
         print(f"dílů:          {comps}")
         print(f"vodotěsný:     {'ANO' if open_edges == 0 else 'NE'}"
               + ("" if open_edges == 0 else f" ({open_edges} neuzavřených hran)"))
@@ -146,6 +151,13 @@ def main():
             problems += 1
         if args.components is not None and comps != args.components:
             print(f"CHYBA: čekáno {args.components} dílů, nalezeno {comps}")
+            problems += 1
+        vol = volume(tris)
+        if args.volume_lt is not None and vol >= args.volume_lt:
+            print(f"CHYBA: objem {vol:.1f} není menší než {args.volume_lt}")
+            problems += 1
+        if args.volume_gt is not None and vol <= args.volume_gt:
+            print(f"CHYBA: objem {vol:.1f} není větší než {args.volume_gt}")
             problems += 1
         if args.facets_gt is not None and facets <= args.facets_gt:
             print(f"CHYBA: čekáno víc než {args.facets_gt} trojúhelníků, "

@@ -89,12 +89,16 @@ jobs:
         run: |
           # mode = "part" slouží k exportu po dílech. Každý musí být
           # samostatné vodotěsné těleso -- jinak se ve sliceru rozpadne.
-          for part in base lid clip pocket trowel; do
+          for part in base lid clip pocket trowel gasket; do
+            extra=()
+            # těsnění je volitelné, zapíná se parametrem have_gasket
+            [ "$part" = "gasket" ] && extra=(-D 'have_gasket=true')
             docker run --rm --user "$(id -u):$(id -g)" \
               -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache \
               -v "$PWD":/work -w /work "$IMAGE" \
               openscad -o "out-part-$part.stl" -D 'mode="part"' \
-              -D "part_name=\"$part\"" "$MODEL" > "log-part-$part.txt" 2>&1
+              -D "part_name=\"$part\"" "${extra[@]}" "$MODEL" \
+              > "log-part-$part.txt" 2>&1
             if grep -qE '^(ERROR|WARNING)' "log-part-$part.txt"; then
               echo "::error::díl $part: chyby nebo varování"
               grep -E '^(ERROR|WARNING)' "log-part-$part.txt"
@@ -112,6 +116,24 @@ jobs:
             exit 1
           fi
           echo "DXF odpovídá."
+
+      - name: Těsnění se vejde do drážky
+        run: |
+          # Průnik TPU těsnění se zavřenou krabicí. Jediný povolený přesah
+          # je stlačení lištou -- u výchozího nastavení ~600 mm3, což je
+          # 25 % výšky šňůry. Kdyby guma zasahovala do stěn drážky, objem
+          # vyskočí (změřeno: play -0,2 -> 840, play -0,5 -> 1435 mm3).
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache \
+            -v "$PWD":/work -w /work "$IMAGE" \
+            openscad -o /work/out-gasket-fit.stl -D 'have_gasket=true' \
+            tests/gasket-fit.scad > log-gasket-fit.txt 2>&1
+          if grep -qE '^(ERROR|WARNING)' log-gasket-fit.txt; then
+            echo "::error::test těsnění vypsal chyby nebo varování"
+            grep -E '^(ERROR|WARNING)' log-gasket-fit.txt
+            exit 1
+          fi
+          python3 tools/stlcheck.py out-gasket-fit.stl --volume-lt 800
 
       - name: Nápis na víku přidá geometrii
         run: |
