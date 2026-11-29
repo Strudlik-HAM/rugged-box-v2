@@ -89,11 +89,16 @@ Výchozí nastavení dá sestavu **224 × 129 × 54,4 mm**.
 Drážka a lišta jsou navržené na plast na plast. Když je potřeba vyšší
 vodotěsnost, vloží se do drážky TPU šňůra, kterou lišta stlačí.
 
-![TPU těsnění do drážky](docs/gasket.png)
+![TPU těsnění v drážce dna](docs/gasket-in-place.png)
+
+*Těsnění v pracovní poloze — v náhledu sestavy je černé, protože tam je.
+Samotný díl:*
+
+![TPU těsnění](docs/gasket.png)
 
 | parametr | výchozí | význam |
 |---|---|---|
-| `have_gasket` | `false` | postavit těsnění jako samostatný díl |
+| `have_gasket` | `true` | postavit těsnění; v náhledu se ukáže v drážce |
 | `gasket_squish` | `0,25` | stlačení lištou v zavřeném stavu (0,10–0,40) |
 | `gasket_play` | `0,1` | vůle ke stěnám drážky (0 = natěsno, šňůra drží sama) |
 | `gasket_chamfer` | `0,4` | zkosení horní hrany (45°) |
@@ -114,10 +119,12 @@ openscad -o gasket.stl -D 'mode="part"' -D 'part_name="gasket"' \
 
 Tisk: vodorovně, plochou na podložku, bez podpěr, výplň 100 %, 4–5 obrysů.
 
-V náhledu sestavy těsnění není: v zavřeném stavu je stlačené o 25 %, takže by
-tuhý model ukazoval kolizi, která ve skutečnosti není. CI ale ověřuje, že se
-guma do drážky opravdu vejde — průnik se zavřenou krabicí musí zůstat pod
-800 mm³, což je samo stlačení lištou (`tests/gasket-fit.scad`).
+V náhledu sestavy je těsnění vidět v drážce dna. Víko je v náhledu otevřené,
+takže nic nekoliduje; při `open_angle = 0` je šňůra o 25 % stlačená a s lištou
+se vizuálně překrývá — to je fyzika, ne chyba.
+
+CI ověřuje, že se guma do drážky opravdu vejde — průnik se zavřenou krabicí
+musí zůstat pod 800 mm³, což je samo stlačení lištou (`tests/gasket-fit.scad`).
 
 ## Výstupy pro tisk a laser
 

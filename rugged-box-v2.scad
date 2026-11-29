@@ -125,8 +125,9 @@
      rozvržení (mode = "print") -- tiskni ji zvlášť přes
      mode = "part", part_name = "gasket".
 
-     V náhledu sestavy šňůra není: v zavřeném stavu je stlačená, takže by
-     v tuhém modelu vypadala jako kolize.
+     V náhledu sestavy šňůra je, a to v drážce dna. Víko je v náhledu
+     otevřené, takže nic nekoliduje; při open_angle = 0 je šňůra stlačená
+     a s lištou se vizuálně překrývá -- to je fyzika, ne chyba.
    ----------------------------------------------------------------------------
    NÁPIS NA VÍKU (parametr lid_label_text)
 
@@ -308,7 +309,8 @@ col_pocket  = "#E0762E"; // límec kapsy (označuje obrys kapsy)
 col_rib     = "#6E9B5A"; // těsnicí lišta na víku
 col_clip    = "#B23A2E"; // klipy
 col_panel   = "#8A8A8A"; // čelní panel
-col_gasket  = "#3F3F46"; // TPU těsnění
+col_gasket  = "#111111"; // TPU těsnění (černá; né úplně #000, ta
+                         // v náhledu zplošťuje stínování)
 
 /* --- zobrazení, rozvržení na podložku --- */
 mode        = "preview";   // [preview:print:pocket:part:dxf]
@@ -328,7 +330,8 @@ outer_x  = inner_x + 4*wall;                       // 224,0
 outer_y  = inner_y + 4*wall;                       // 129,0
 outer_h  = (wall + base_h) + (wall + lid_h);       // 54,35 zavřená krabička
 // TPU těsnění do drážky -- volitelné, pro vyšší vodotěsnost
-have_gasket    = false;   // true = postavit těsnicí šňůru jako samostatný díl
+have_gasket    = true;    // true = postavit těsnicí šňůru (a ukázat ji
+                          //        v náhledu); false = bez těsnění
 gasket_squish  = 0.25;    // stlačení lištou v zavřeném stavu (0,10 - 0,40)
 gasket_play    = 0.1;     // vůle ke stěnám drážky na jednu stranu
                           // (0 = natěsno, šňůra pak v drážce drží sama)
@@ -1319,6 +1322,12 @@ module lid_closed() {
 module assembly(angle) {
     body(base_h, false);
 
+    // Těsnění leží v drážce dna. V náhledu je vidět, protože víko je
+    // otevřené -- ve zavřeném stavu (open_angle = 0) je o 25 % stlačené,
+    // takže by se s lištou vizuálně překrývalo. To je fyzika, ne chyba,
+    // ale do exportu se v takovém stavu nehodí.
+    if (have_gasket) tint(col_gasket) gasket_in_groove();
+
     // víko i klipy se otáčejí kolem skutečné osy pantu
     swing(angle) {
         lid_closed();
@@ -1505,8 +1514,11 @@ else                       assembly(open_angle);
    + Do společného rozvržení (mode = "print") nepatří -- obvod 215 x 120 mm
      by se na podložku vedle ostatních dílů nevešel. Export zvlášť:
      mode = "part", part_name = "gasket".
-   + V náhledu sestavy záměrně není: v zavřeném stavu je stlačená o 25 %,
-     takže by tuhý model ukazoval kolizi, která ve skutečnosti není.
+   + V náhledu sestavy je vidět v drážce dna (černá, col_gasket) -- víko
+     je v náhledu otevřené, takže nekoliduje. Při open_angle = 0 je šňůra
+     stlačená a s lištou se vizuálně překrývá; to je fyzika, ne chyba.
+   + have_gasket je ve výchozím stavu true, aby byla v náhledu vidět.
+     Pro krabici bez těsnění stačí přepnout na false.
 
    EXPORT PO DÍLECH (nová funkce)
    + mode = "part" + part_name (base / lid / clip / pocket / trowel):
