@@ -188,7 +188,13 @@ jobs:
             grep -E '^(ERROR|WARNING)' log-insert-fit.txt
             exit 1
           fi
-          python3 tools/stlcheck.py out-insert-fit.stl --volume-lt 1
+          # Průnik prázdný = vložka se sestavou neprotíná, což je správně:
+          # OpenSCAD v tom případě soubor vůbec nevytvoří.
+          if [ -s out-insert-fit.stl ]; then
+            python3 tools/stlcheck.py out-insert-fit.stl --volume-lt 1
+          else
+            echo "průnik je prázdný -- vložka se sestavou neprotíná (správně)"
+          fi
 
       - name: Nápis na víku přidá geometrii
         run: |
