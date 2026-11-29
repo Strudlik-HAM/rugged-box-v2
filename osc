@@ -1,0 +1,4 @@
+#!/bin/sh
+L=/snap/openscad-nightly/current
+export LD_LIBRARY_PATH=$L/usr/lib/x86_64-linux-gnu:$L/lib/x86_64-linux-gnu:$L/usr/lib:$L/usr/lib/x86_64-linux-gnu/dri
+exec $L/usr/bin/openscad-nightly "$@"

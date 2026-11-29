@@ -400,6 +400,12 @@ outer_h  = (wall + base_h) + (wall + lid_h);       // 54,35 zavřená krabička
 // Parametry těsnění jsou v sekci 1 (skupina 6); tady se jen odvozují
 // rozměry šňůry z drážky a lišty.
 
+// Rysy přidávané k plášti nesmí končit přesně na jeho ploše. Koplanární
+// dotyk dělá v síti hrany se čtyřmi plochami -- trimesh je hlásí jako
+// "not watertight" a je to skutečná vada, ne artefakt. 0,2 mm ustoupení
+// je na tisku nevidět a spoj je pořád spojitý (rys do stěny přesahuje).
+skin_inset = 0.2;
+
 rib_h    = 0.5*wall;                               // výška těsnicí lišty
 groove_h = wall + 0.1;                             // hloubka drážky (0,1 nad okraj)
 n_clips  = two_sided ? 4 : 2;
@@ -625,8 +631,10 @@ module shell(h) {
 // ---------------------------------------------------------------------------
 module clip_ribs(h) {
     for (sy = [-1,1]) hull() {
-        translate([0, sy*0.25*inner_y, wall + h/2]) cube([inner_x + 4*wall, 2*wall, h], center = true);
-        translate([0, sy*0.25*inner_y, wall/2])     cube([inner_x + 2*wall, 2*wall, wall], center = true);
+        // šířky o 2*skin_inset menší: hrana by jinak ležela přesně na
+        // vnější (inner_x + 4*wall) i vnitřní (inner_x + 2*wall) ploše stěny
+        translate([0, sy*0.25*inner_y, wall + h/2]) cube([inner_x + 4*wall - 2*skin_inset, 2*wall, h], center = true);
+        translate([0, sy*0.25*inner_y, wall/2])     cube([inner_x + 2*wall - 2*skin_inset, 2*wall, wall], center = true);
     }
 }
 
@@ -1036,9 +1044,11 @@ module clip_support(h, lid, hole_pos) {
                     cube([clip_sup_w, 0.1, 3*wall], center = true);
             }
             // páteř po celé délce stěny
+            // totéž co clip_ribs: hrany by ležely na vnější (inner_y + 4*wall)
+            // a vnitřní (inner_y + 2*wall) ploše stěny
             hull() {
-                translate([0, 0, wall + h/2]) cube([clip_sup_w, inner_y + 4*wall, h], center = true);
-                translate([0, 0, wall/2])     cube([clip_sup_w, inner_y + 2*wall, wall], center = true);
+                translate([0, 0, wall + h/2]) cube([clip_sup_w, inner_y + 4*wall - 2*skin_inset, h], center = true);
+                translate([0, 0, wall/2])     cube([clip_sup_w, inner_y + 2*wall - 2*skin_inset, wall], center = true);
             }
         }
         // závitové díry pro šrouby klipů
@@ -1676,19 +1686,24 @@ else                       assembly(open_angle);
      Funkce label_width() proto zkouší obojí (m.size[0], jinak m[0]);
      se zápisem metrics[0] vycházelo porovnání undefined <= number.
 
-   ZNÁMÁ VADA: 4 hrany ve víku
-   + Nezávislá validace (trimesh přes MCP) hlásí u víka "not watertight".
-     Příčina je přesně lokalizovaná: 4 hrany mají místo dvou ploch čtyři,
-     všechny v rovině Z = 7,35 mm na vnějších stěnách --
-       (-108,48; ±25,25), (108,5; ±25,25), (-60..-45; 61), (45..60; -61).
-     Dvě plochy se tam dotýkají hranou (tangenciální dotyk), což je stejná
-     třída vady jako koplanární plochy. Pro tisk to nevadí -- PrusaSlicer
-     síť opraví a díl se tiskne, ověřeno opakovaně. Opravit to znamená
-     najít, které dva rysy se v Z = 7,35 potkávají, a posunout je o setinu.
-   + stlcheck.py proto nově počítá i ne-manifold hrany (víc než dvě plochy)
-     z přesných souřadnic. Dřív je neviděl: hrana se dvěma plochami v každém
-     směru vypadá uzavřeně. Otevřené hrany se dál počítají se zaokrouhlením,
-     to léčí vlasové trhliny vzniklé float32 v STL.
+   OPRAVA: NÁVRH NA PLAŠTI (skin_inset)
+   + Rysy přidávané k plášti končily přesně na jeho ploše -- vnější
+     (inner_x + 4*wall), vnitřní (inner_x + 2*wall) i čelní. Koplanární
+     dotyk dělá v síti hrany se čtyřmi plochami; trimesh (nezávislá
+     validace) je hlásí jako "not watertight". Pro tisk to nevadilo, ale
+     je to skutečná vada, ne artefakt měření.
+   + Nová konstanta skin_inset = 0,2 mm: šířky rysů se zmenší o 2*skin_inset,
+     takže hrana skončí 0,2 mm pod plochou. Spoj zůstane spojitý (rys do
+     stěny pořád přesahuje), na tisku to není vidět. Týká se clip_ribs
+     a páteře v clip_support.
+   + Výsledek: víko z 8 ne-manifold hran (4 fyzické) na 4 (2 fyzické),
+     dno je čisté. Zbylé dvě hrany jsou v žebru, které vniká do dutiny:
+     v místě, kde se boční plocha žebra potkává se stěnou dutiny. Zmizí
+     jen tehdy, když žebro skončí 0,2 mm před stěnou -- pak ale stěny
+     nevyztužuje. Vědomě jsme nechali variantu, která drží funkci.
+   + stlcheck.py nově počítá ne-manifold hrany z přesných souřadnic
+     (zaokrouhlení by je smazalo); otevřené hrany dál se zaokrouhlením,
+     to léčí vlasové trhliny z float32.
 
    OPRAVA NÁHLEDU
    7. Víko se otáčelo kolem počátku souřadnic, ne kolem osy pantu

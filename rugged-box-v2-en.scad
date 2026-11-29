@@ -400,6 +400,13 @@ outer_h  = (wall + base_h) + (wall + lid_h);       // 54.35 closed box
 // The gasket parameters are in section 1 (group 6); here only the cord dimensions
 // are derived, from the groove and the rib.
 
+// Features added to the shell must not end exactly on its surface.
+// Coplanar contact creates edges with four faces in the mesh -- trimesh
+// reports them as "not watertight" and it is a real defect, not an
+// artefact. 0.2 mm inset is invisible in print and the joint stays
+// continuous (the feature still reaches into the wall).
+skin_inset = 0.2;
+
 rib_h    = 0.5*wall;                               // seal rib height
 groove_h = wall + 0.1;                             // groove depth (0.1 above the rim)
 n_clips  = two_sided ? 4 : 2;
@@ -625,8 +632,8 @@ module shell(h) {
 // ---------------------------------------------------------------------------
 module clip_ribs(h) {
     for (sy = [-1,1]) hull() {
-        translate([0, sy*0.25*inner_y, wall + h/2]) cube([inner_x + 4*wall, 2*wall, h], center = true);
-        translate([0, sy*0.25*inner_y, wall/2])     cube([inner_x + 2*wall, 2*wall, wall], center = true);
+        translate([0, sy*0.25*inner_y, wall + h/2]) cube([inner_x + 4*wall - 2*skin_inset, 2*wall, h], center = true);
+        translate([0, sy*0.25*inner_y, wall/2])     cube([inner_x + 2*wall - 2*skin_inset, 2*wall, wall], center = true);
     }
 }
 
@@ -1037,8 +1044,8 @@ module clip_support(h, lid, hole_pos) {
             }
             // spine along the whole wall length
             hull() {
-                translate([0, 0, wall + h/2]) cube([clip_sup_w, inner_y + 4*wall, h], center = true);
-                translate([0, 0, wall/2])     cube([clip_sup_w, inner_y + 2*wall, wall], center = true);
+                translate([0, 0, wall + h/2]) cube([clip_sup_w, inner_y + 4*wall - 2*skin_inset, h], center = true);
+                translate([0, 0, wall/2])     cube([clip_sup_w, inner_y + 2*wall - 2*skin_inset, wall], center = true);
             }
         }
         // threaded holes for the clip bolts
@@ -1677,20 +1684,26 @@ else                       assembly(open_angle);
      The function label_width() therefore tries both (m.size[0], otherwise m[0]);
      with metrics[0] the comparison came out as undefined <= number.
 
-   KNOWN DEFECT: 4 edges in the lid
-   + Independent validation (trimesh via MCP) reports "not watertight" for
-     the lid. The cause is localised: 4 edges have four faces instead of two,
-     all in the plane Z = 7.35 mm on the outer walls --
-       (-108.48; +/-25.25), (108.5; +/-25.25), (-60..-45; 61), (45..60; -61).
-     Two surfaces touch along an edge there (tangential contact), the same
-     class of defect as coplanar faces. It does not matter for printing --
-     PrusaSlicer repairs the mesh and the part prints, verified repeatedly.
-     Fixing it means finding which two features meet at Z = 7.35 and moving
-     one of them by a hundredth of a millimetre.
-   + stlcheck.py now also counts non-manifold edges (more than two faces)
-     from exact coordinates. It used to miss them: an edge with two faces in
-     each direction looks closed. Open edges are still counted with rounding,
-     which heals hairline cracks caused by float32 in the STL.
+   FIX: FEATURES ON THE SHELL (skin_inset)
+   + Features added to the shell ended exactly on its surface -- outer
+     (inner_x + 4*wall), inner (inner_x + 2*wall) and front faces.
+     Coplanar contact creates edges with four faces in the mesh; trimesh
+     (independent validation) reports them as "not watertight". It did not
+     matter for printing, but it is a real defect, not a measurement
+     artefact.
+   + New constant skin_inset = 0.2 mm: feature widths shrink by
+     2*skin_inset, so the edge ends 0.2 mm below the surface. The joint
+     stays continuous (the feature still reaches into the wall) and it is
+     invisible in print. Applies to clip_ribs and the spine in clip_support.
+   + Result: the lid went from 8 non-manifold edges (4 physical) to 4 (2
+     physical); the base is clean. The remaining two edges sit in the rib
+     that penetrates the cavity: where the rib's side face meets the cavity
+     wall. They disappear only if the rib stops 0.2 mm short of the wall --
+     but then it no longer braces the wall. We deliberately kept the variant
+     that keeps the function.
+   + stlcheck.py now counts non-manifold edges from exact coordinates
+     (rounding would erase them); open edges are still counted with
+     rounding, which heals hairline cracks from float32.
 
    PREVIEW FIX
    7. The lid rotated about the coordinate origin, not about the hinge axis
