@@ -1698,9 +1698,16 @@ else                       assembly(open_angle);
      a páteře v clip_support.
    + Výsledek: víko z 8 ne-manifold hran (4 fyzické) na 4 (2 fyzické),
      dno je čisté. Zbylé dvě hrany jsou v žebru, které vniká do dutiny:
-     v místě, kde se boční plocha žebra potkává se stěnou dutiny. Zmizí
-     jen tehdy, když žebro skončí 0,2 mm před stěnou -- pak ale stěny
-     nevyztužuje. Vědomě jsme nechali variantu, která drží funkci.
+     v místě, kde se boční plocha žebra potkává se stěnou dutiny.
+   + Varianta s mezerou (žebro 0,2 mm od stěny) se zkoušela a ZAMÍTLA:
+     ubere 0,45 % objemu víka a 1,0 % dna, ale hlavně zruší dotyk žebra se
+     stěnami (924 mm2 u dna, 402 mm2 u víka). Lokálně tím stěna ztratí
+     výztuhu: průřez stěna+žebro má 96,5 mm4/mm proti 3,57 mm4/mm holé
+     stěny, tedy ~27x. A vytahování trimesh nespraví -- mesh je pak sice
+     topologicky uzavřený (E = 3F/2, Euler -12), ale trimesh slije 46 párů
+     vrcholů vzdálených 1,8e-15 mm (float32 v STL), čímž vzniknou duplicitní
+     plochy a hlásí "not watertight" dál. Proto zůstává varianta
+     s žebrem ve stěně; 2 hrany jsou zdokumentovaná kosmetická vada.
    + stlcheck.py nově počítá ne-manifold hrany z přesných souřadnic
      (zaokrouhlení by je smazalo); otevřené hrany dál se zaokrouhlením,
      to léčí vlasové trhliny z float32.

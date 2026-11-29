@@ -1698,9 +1698,18 @@ else                       assembly(open_angle);
    + Result: the lid went from 8 non-manifold edges (4 physical) to 4 (2
      physical); the base is clean. The remaining two edges sit in the rib
      that penetrates the cavity: where the rib's side face meets the cavity
-     wall. They disappear only if the rib stops 0.2 mm short of the wall --
-     but then it no longer braces the wall. We deliberately kept the variant
-     that keeps the function.
+     wall.
+   + A variant with a gap (rib 0.2 mm off the wall) was tried and REJECTED:
+     it removes 0.45 % of the lid volume and 1.0 % of the base, but above all
+     it cuts the rib-to-wall contact (924 mm2 in the base, 402 mm2 in the
+     lid). The wall locally loses its stiffener: the wall+rib section has
+     96.5 mm4/mm against 3.57 mm4/mm for the bare wall, about 27x. And it
+     does not satisfy trimesh either -- the mesh is then topologically
+     closed (E = 3F/2, Euler -12), but trimesh merges 46 vertex pairs
+     1.8e-15 mm apart (float32 in the STL), which creates duplicate faces
+     and it still reports "not watertight". So the variant with the rib
+     embedded in the wall stays; the 2 edges are a documented cosmetic
+     defect.
    + stlcheck.py now counts non-manifold edges from exact coordinates
      (rounding would erase them); open edges are still counted with
      rounding, which heals hairline cracks from float32.
