@@ -75,6 +75,12 @@ jobs:
           done
           exit $fail
 
+      - name: Rozvržení se vejde na podložku
+        run: |
+          # Podložka Prusa MINI+ je 180 x 180 mm, ale rozvržení je dělané na
+          # 400 x 300 (větší tiskárna). Hlídáme, že se to nepřeleje.
+          python3 tools/stlcheck.py out-print.stl --fit 400 300
+
       - name: Vodotěsnost a počty dílů
         run: |
           # Počty dílů podle výchozího nastavení souboru:
@@ -82,7 +88,7 @@ jobs:
           #   print    6 dílů rozložených na podložku
           #   pocket   jen kapsa
           python3 tools/stlcheck.py out-preview.stl --components 3
-          python3 tools/stlcheck.py out-print.stl   --components 6
+          python3 tools/stlcheck.py out-print.stl   --components 7
           python3 tools/stlcheck.py out-pocket.stl  --components 1
 
       - name: Jednotlivé díly

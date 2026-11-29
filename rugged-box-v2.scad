@@ -351,6 +351,10 @@ gasket_h     = gasket_space/(1 - gasket_squish);
 gasket_out_d = 6.5*wall + 2*fit_gap - 2*gasket_play;
 gasket_in_d  = 5.5*wall - 2*fit_gap + 2*gasket_play;
 gasket_w     = (gasket_out_d - gasket_in_d)/2;
+// půdorys těsnění kolem středu -- vnější obrys drážky (6,5*wall) zvětšený
+// o polovinu vnějšího průměru; používá to rozvržení na podložku
+gasket_half_x = inner_x/2 - 2*wall + gasket_out_d/2;
+gasket_half_y = inner_y/2 - 2*wall + gasket_out_d/2;
 
 // velikost písma nápisu na víku (0 = automaticky)
 lid_label_size_eff = lid_label_size == 0 ? inner_x/16 : lid_label_size;
@@ -1365,13 +1369,47 @@ module print_layout() {
                    (i % 2) * (3*clip_w + layout_gap), 0])
             tint(col_clip) clip_printable();
 
-    // kapsa vpravo za klipy (samostatný díl, tiskne se se zbytkem)
-    // kapsa se otáčí o 90 stupňů -- na šířku zabere 114,5 místo 125,6 mm
-    if (have_lid_pocket && layout_pocket)
-        pocket_layout(clip_px + 3*wall + layout_gap, 90);
+    // Pravý sloupec: těsnění otočené o 90 stupňů. Po otočení má půdorys
+    // 2*gasket_half_y na šířku a 2*gasket_half_x na výšku, takže se vejde
+    // do pásu vpravo od klipů a nepřeteče šířku podložky.
+    // Těsnění je jen tenký prstenec, proto se do jeho otvoru vkládá kapsa
+    // i špachtle -- rozvržení se tím nemusí zvětšovat.
+    // Střed v Y je zvolený tak, aby horní hrana těsnění ležela v Y = 0,
+    // tedy aby nepřesáhla horní hranu dna (rozhoduje o hloubce rozvržení).
+    gask_cx = clip_px + clip_w + layout_gap + gasket_half_y;
+    gask_cy = -gasket_half_x;
 
-    // špachtle vlevo (kreslena od -10 do +10 v X)
-    translate([-(inner_x/2 + 2*wall + layout_gap + 10), 0, 0]) sealing_trowel();
+    // otvor uvnitř těsnění (poloviny rozměrů)
+    nest_x = gasket_half_y - gasket_w;
+    nest_y = gasket_half_x - gasket_w;
+
+    if (have_gasket) {
+        translate([gask_cx, gask_cy, 0])
+            rotate([0, 0, 90]) tint(col_gasket) gasket();
+
+        // kapsa v horní části otvoru, špachtle pod ní
+        pkt_d = pocket_d(lid_pockets[0]);   // po otočení rozměr v X
+        pkt_w = pocket_w(lid_pockets[0]);   // po otočení rozměr v Y
+        pkt_cy = gask_cy + nest_y - layout_gap - pkt_w/2;
+
+        if (have_lid_pocket && layout_pocket)
+            translate([0, pkt_cy, 0])
+                pocket_layout(gask_cx - pkt_d/2, 90);
+
+        // špachtle: lokální půdorys je X -10..10, Y -1,6..30, proto se
+        // posouvá o tyhle hodnoty, aby její roh sedl na zvolené místo
+        translate([gask_cx - 10,
+                   gask_cy - nest_y + layout_gap + 1.6, 0])
+            sealing_trowel();
+    }
+
+    // bez těsnění zůstává kapsa i špachtle tam, kde byly dřív
+    if (!have_gasket) {
+        if (have_lid_pocket && layout_pocket)
+            pocket_layout(clip_px + 3*wall + layout_gap, 90);
+        translate([-(inner_x/2 + 2*wall + layout_gap + 10), 0, 0])
+            sealing_trowel();
+    }
 }
 
 // Jeden díl pro export (mode = "part"). Důvod: společný STL z print_layout()
@@ -1514,9 +1552,10 @@ else                       assembly(open_angle);
      střed lišty -- to není náhoda, obojí vychází ze stejných obrysů.
    + Tiskne se vodorovně (linear_extrude půdorysu), takže bez podpěr;
      vršek má 45stupňové zkosení, aby se guma snáz vmáčkla do drážky.
-   + Do společného rozvržení (mode = "print") nepatří -- obvod 215 x 120 mm
-     by se na podložku vedle ostatních dílů nevešel. Export zvlášť:
-     mode = "part", part_name = "gasket".
+   + Ve společném rozvržení (mode = "print") je těsnění otočené o 90 stupňů
+     a do jeho otvoru se vkládá kapsa i špachtle -- těsnění je jen tenký
+     prstenec, takže se rozvržení nemuselo zvětšit: 384,7 x 295,4 mm
+     (dřív 397,6 x 295,4 bez těsnění). Hlídá to CI (stlcheck --fit 400 300).
    + V náhledu sestavy je vidět v drážce dna (černá, col_gasket) -- víko
      je v náhledu otevřené, takže nekoliduje. Při open_angle = 0 je šňůra
      stlačená a s lištou se vizuálně překrývá; to je fyzika, ne chyba.

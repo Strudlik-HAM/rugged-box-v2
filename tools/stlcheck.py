@@ -118,6 +118,8 @@ def main():
                     help="objem musí být menší než tahle hodnota (mm3)")
     ap.add_argument("--volume-gt", type=float,
                     help="objem musí být větší než tahle hodnota (mm3)")
+    ap.add_argument("--fit", nargs=2, type=float, metavar=("X", "Y"),
+                    help="půdorys se musí vejít do X x Y mm (podložka)")
     ap.add_argument("--print-facets", action="store_true",
                     help="vypsat jen počet trojúhelníků (pro skripty)")
     args = ap.parse_args()
@@ -152,6 +154,13 @@ def main():
         if args.components is not None and comps != args.components:
             print(f"CHYBA: čekáno {args.components} dílů, nalezeno {comps}")
             problems += 1
+        if args.fit is not None:
+            fit_x, fit_y = args.fit
+            if max(xs) - min(xs) > fit_x or max(ys) - min(ys) > fit_y:
+                print(f"CHYBA: půdorys {max(xs)-min(xs):.1f} x "
+                      f"{max(ys)-min(ys):.1f} mm se nevejde do "
+                      f"{fit_x} x {fit_y} mm")
+                problems += 1
         vol = volume(tris)
         if args.volume_lt is not None and vol >= args.volume_lt:
             print(f"CHYBA: objem {vol:.1f} není menší než {args.volume_lt}")

@@ -75,8 +75,10 @@ Výchozí nastavení dá sestavu **224 × 129 × 54,4 mm**.
 - Vše bez podpěr. Víko se tiskne vnější plochou na podložku, takže gravírovaný
   nápis vzniká v prvních vrstvách — kdo ho chce jinou barvou, vymění filament
   po 4. vrstvě.
-- `mode = "print"` dá 6 dílů: dno, víko, 2 klipy, kapsu a špachtli na těsnění.
-  S kapsou to chce podložku **397,6 × 295,4 mm**, bez kapsy 275 × 295 mm.
+- `mode = "print"` dá 7 dílů: dno, víko, 2 klipy, kapsu, špachtli a TPU
+  těsnění. Těsnění je otočené o 90° a do jeho otvoru se vkládá kapsa se
+  špachtlí, takže se rozvržení nemuselo zvětšit: **384,7 × 295,4 mm**
+  (bez těsnění 397,6 × 295,4). Vejití hlídá CI (`stlcheck --fit 400 300`).
 - Kapsa se lepí bočnicemi na vnitřní plochu víka; mezi deskou kapsy a víkem
   zůstane štěrbina `pocket_gap`.
 
@@ -134,7 +136,7 @@ musí zůstat pod 800 mm³, což je samo stlačení lištou (`tests/gasket-fit.s
 |---|---|
 | `dist/rugged-box-v2-print.stl` | všech 6 dílů rozložených na podložku |
 | `dist/rugged-box-v2-{base,lid,clip,pocket,trowel}.stl` | jednotlivé díly, každý zvlášť |
-| `dist/rugged-box-v2-gasket.stl` | volitelné TPU těsnění do drážky |
+| `dist/rugged-box-v2-gasket.stl` | TPU těsnění do drážky (volitelné) |
 | `dist/rugged-box-v2-panel-base.dxf` | obrys panelu pro laser |
 
 Jednotlivé díly se hodí, když chceš každé části jinou výplň nebo ji tisknout
