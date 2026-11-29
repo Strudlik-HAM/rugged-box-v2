@@ -126,7 +126,7 @@ jobs:
           docker run --rm --user "$(id -u):$(id -g)" \
             -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache \
             -v "$PWD":/work -w /work "$IMAGE" \
-            openscad -o /work/out-gasket-fit.stl -D 'have_gasket=true' \
+            openscad -o /work/out-gasket-fit.stl \
             tests/gasket-fit.scad > log-gasket-fit.txt 2>&1
           if grep -qE '^(ERROR|WARNING)' log-gasket-fit.txt; then
             echo "::error::test těsnění vypsal chyby nebo varování"

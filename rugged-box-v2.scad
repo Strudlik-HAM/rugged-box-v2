@@ -1319,14 +1319,17 @@ module lid_closed() {
 //   Panel a špachtle mají v náhledu jen orientační význam ("%" = průhledné,
 //   do exportu se nedostanou).
 // ---------------------------------------------------------------------------
-module assembly(angle) {
+// with_gasket: kreslit i TPU těsnění. Parametr existuje proto, že test
+// vůle (tests/gasket-fit.scad) potřebuje sestavu BEZ gumy -- jinak by
+// počítal gumu samu se sebou.
+module assembly(angle, with_gasket = have_gasket) {
     body(base_h, false);
 
     // Těsnění leží v drážce dna. V náhledu je vidět, protože víko je
     // otevřené -- ve zavřeném stavu (open_angle = 0) je o 25 % stlačené,
     // takže by se s lištou vizuálně překrývalo. To je fyzika, ne chyba,
     // ale do exportu se v takovém stavu nehodí.
-    if (have_gasket) tint(col_gasket) gasket_in_groove();
+    if (with_gasket) tint(col_gasket) gasket_in_groove();
 
     // víko i klipy se otáčejí kolem skutečné osy pantu
     swing(angle) {
