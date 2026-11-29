@@ -144,6 +144,9 @@ def main():
                     help="objem musí být menší než tahle hodnota (mm3)")
     ap.add_argument("--volume-gt", type=float,
                     help="objem musí být větší než tahle hodnota (mm3)")
+    ap.add_argument("--manifold-strict", action="store_true",
+                    help="ne-manifold hrany ber jako chybu (hodí se pro "
+                         "jednotlivé díly, ne pro sestavu)")
     ap.add_argument("--fit", nargs=2, type=float, metavar=("X", "Y"),
                     help="půdorys se musí vejít do X x Y mm (podložka)")
     ap.add_argument("--print-facets", action="store_true",
@@ -180,7 +183,10 @@ def main():
 
         if open_edges:
             problems += 1
-        if non_manifold:
+        # Ne-manifold hrany se jen hlásí: sestava v náhledu má díly na sobě
+        # (klipy, těsnění), takže je má právem. Kdo chce přísnou kontrolu,
+        # přidá --manifold-strict.
+        if non_manifold and args.manifold_strict:
             problems += 1
         if args.components is not None and comps != args.components:
             print(f"CHYBA: čekáno {args.components} dílů, nalezeno {comps}")
