@@ -1677,6 +1677,21 @@ else                       assembly(open_angle);
      The function label_width() therefore tries both (m.size[0], otherwise m[0]);
      with metrics[0] the comparison came out as undefined <= number.
 
+   KNOWN DEFECT: 4 edges in the lid
+   + Independent validation (trimesh via MCP) reports "not watertight" for
+     the lid. The cause is localised: 4 edges have four faces instead of two,
+     all in the plane Z = 7.35 mm on the outer walls --
+       (-108.48; +/-25.25), (108.5; +/-25.25), (-60..-45; 61), (45..60; -61).
+     Two surfaces touch along an edge there (tangential contact), the same
+     class of defect as coplanar faces. It does not matter for printing --
+     PrusaSlicer repairs the mesh and the part prints, verified repeatedly.
+     Fixing it means finding which two features meet at Z = 7.35 and moving
+     one of them by a hundredth of a millimetre.
+   + stlcheck.py now also counts non-manifold edges (more than two faces)
+     from exact coordinates. It used to miss them: an edge with two faces in
+     each direction looks closed. Open edges are still counted with rounding,
+     which heals hairline cracks caused by float32 in the STL.
+
    PREVIEW FIX
    7. The lid rotated about the coordinate origin, not about the hinge axis
       (y = -69.75, z = 36.5). At open_angle = 120 the result was Z = -8.9,
