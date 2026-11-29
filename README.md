@@ -112,10 +112,14 @@ OPENSCAD=/snap/bin/openscad-nightly tools/export.sh
 - zkopíruje všechno kromě `.git/` (historie) a `dist/` (mezivýstupy),
 - navíc hotové STL a DXF z `dist/`, pokud existují,
 - v cíli nic nemaže — starší soubory, které v projektu nejsou, zůstanou,
+- **ptá se, než přepíše cizí práci** — každý sledovaný soubor, který v cíli
+  existuje, porovná md5 s projektem i s posledním commitem; když se liší od
+  obojího, někdo ho v cíli upravil. Bez terminálu (skript, CI) místo dotazu
+  spadne, přepsat jde přes `--force`,
 - na konci porovná md5 modelu v obou kopiích a spadne, když nesedí.
 
 Bez argumentu použije výchozí cestu z hlavičky skriptu; jinde dej cíl jako
-argument.
+argument. Přepsat i soubory změněné v cíli: `tools/sync.sh --force [cíl]`.
 
 ## Fonty
 
