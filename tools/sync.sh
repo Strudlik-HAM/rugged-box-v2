@@ -45,26 +45,29 @@ command -v rsync >/dev/null 2>&1 || {
 
 md5_of() { md5sum "$1" | cut -d' ' -f1; }
 
-# md5 souboru v posledním commitu; prázdné, když tu není git
-head_md5() {
-    git show "HEAD:$1" 2>/dev/null | md5sum | cut -d' ' -f1
-}
+HAVE_GIT=""
+git rev-parse --git-dir >/dev/null 2>&1 && HAVE_GIT=1
 
-# --- pojistka: soubory, které v cíli někdo upravil -------------------------
+# --- pojistka: soubory, ktere v cili nekdo upravil -------------------------
+# Pravidlo: kdyz obsah v cili existuje v historii gitu, je to jen starsi
+# synchronizace a prepise se tise. Kdyz v historii neni, vznikl v cili
+# a skript se zepta. Porovnavat jen s HEAD nestaci -- kopie o dve verze
+# starsi by vypadala jako cizi uprava.
 changed=()
 while IFS= read -r f; do
     [ -f "$DEST/$f" ] || continue
-    a=$(md5_of "$f")
-    b=$(md5_of "$DEST/$f")
-    [ "$a" = "$b" ] && continue          # stejné, není co řešit
-    h=$(head_md5 "$f")
-    [ -n "$h" ] && [ "$b" = "$h" ] && continue   # jen starší synchronizace
+    [ "$(md5_of "$f")" = "$(md5_of "$DEST/$f")" ] && continue
+    if [ -n "$HAVE_GIT" ]; then
+        # hash objektu v cili; kdyz ho git zna, obsah v repu nekdy byl
+        obj=$(git hash-object "$DEST/$f" 2>/dev/null) || obj=""
+        [ -n "$obj" ] && git cat-file -e "$obj" 2>/dev/null && continue
+    fi
     changed+=("$f")
 done < <(git ls-files 2>/dev/null || find . -path ./.git -prune -o \
          -path ./dist -prune -o -type f -print | sed 's|^\./||')
 
 if [ ${#changed[@]} -gt 0 ]; then
-    echo "V cíli se liší od projektu i od posledního commitu:"
+    echo "V cíli jsou soubory, které v historii projektu nejsou:"
     printf '  %s\n' "${changed[@]}"
     if [ -n "$FORCE" ]; then
         echo "  --force: přepisuji"

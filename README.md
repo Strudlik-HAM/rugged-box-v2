@@ -149,9 +149,10 @@ OPENSCAD=/snap/bin/openscad-nightly tools/export.sh
 - navíc hotové STL a DXF z `dist/`, pokud existují,
 - v cíli nic nemaže — starší soubory, které v projektu nejsou, zůstanou,
 - **ptá se, než přepíše cizí práci** — každý sledovaný soubor, který v cíli
-  existuje, porovná md5 s projektem i s posledním commitem; když se liší od
-  obojího, někdo ho v cíli upravil. Bez terminálu (skript, CI) místo dotazu
-  spadne, přepsat jde přes `--force`,
+  existuje, porovná s projektem a pak zkouší, jestli jeho obsah zná historie
+  gitu; když ne, vznikl v cíli a skript se zeptá. (Pouhé srovnání s HEAD
+  nestačí — kopie o dvě verze starší by vypadala jako cizí úprava.) Bez
+  terminálu (skript, CI) místo dotazu spadne, přepsat jde přes `--force`,
 - na konci porovná md5 modelu v obou kopiích a spadne, když nesedí.
 
 Bez argumentu použije výchozí cestu z hlavičky skriptu; jinde dej cíl jako
