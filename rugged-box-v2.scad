@@ -3,12 +3,15 @@
 
    Původní dílo:  (c) 2010 OK1HRA  --  https://remoteqth.com/3d-rugged-box.php
    Licence:       Creative Commons BY-SA (převzato beze změny)
-   Tato verze:    refaktor, opravy chyb a přihrádky. Seznam změn je na konci.
+   Tato verze:    refaktor, opravy chyb, přihrádky, kapsa, TPU těsnění a nápis.
+                  Seznam změn je na konci. Anglická varianta téhož modelu:
+                  rugged-box-v2-en.scad (kód musí být shodný, hlídá to CI).
 
    ----------------------------------------------------------------------------
-   SOUBOR JE NASTAVENÝ NA DVĚ UKÁZKY (obojí jde vypnout jednou hodnotou):
+   SOUBOR JE NASTAVENÝ NA TŘI UKÁZKY (každá jde vypnout jednou hodnotou):
      - ve dnu symetrická mřížka 3 x 3   -> compartments = "none"
      - ve víku kapsa na 60 % šířky      -> have_lid_pocket = false
+     - TPU těsnění v drážce dna         -> have_gasket = false
    ----------------------------------------------------------------------------
    RYCHLÝ START
      1. Nastav rozměry v sekci 1 (inner_x, inner_y, wall, base_h, lid_h).
@@ -1625,6 +1628,17 @@ else                       assembly(open_angle);
      stlačená a s lištou se vizuálně překrývá; to je fyzika, ne chyba.
    + have_gasket je ve výchozím stavu true, aby byla v náhledu vidět.
      Pro krabici bez těsnění stačí přepnout na false.
+
+   CUSTOMIZER A JAZYKOVÉ VARIANTY
+   + Sekce 1 je rozdělená do skupin [1 Rozměry krabičky] az
+     [9 Zobrazení a barvy], každý parametr má popis na vlastním řádku
+     a tam, kde to má smysl, rozsah nebo výčet hodnot. Odvozené hodnoty jsou
+     ve skupině Hidden, takže do formuláře nelezou.
+   + lid_h je zadané v mm (14,35) místo 4,1*wall: Customizer zobrazí jen
+     literály, výraz by v něm nebyl.
+   + Anglická varianta rugged-box-v2-en.scad. Kód musí být znak po znaku
+     shodný, lišit se smí jen komentáře a texty assertů -- hlídá to
+     tools/check-lang.py v CI, spolu s porovnáním vyrenderované geometrie.
 
    EXPORT PO DÍLECH (nová funkce)
    + mode = "part" + part_name (base / lid / clip / pocket / trowel):

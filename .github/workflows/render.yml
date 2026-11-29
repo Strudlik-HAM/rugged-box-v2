@@ -21,6 +21,7 @@ on:
 env:
   IMAGE: openscad/openscad:dev
   MODEL: rugged-box-v2.scad
+  MODEL_EN: rugged-box-v2-en.scad
 
 jobs:
   render:
@@ -74,6 +75,34 @@ jobs:
             fi
           done
           exit $fail
+
+      - name: Jazykové varianty mají stejný kód
+        run: |
+          # Anglická varianta je překlad komentářů a chybových hlášek.
+          # Kdyby se rozešel i kód, začnou se oba soubory tiše rozcházet.
+          python3 tools/check-lang.py "$MODEL" "$MODEL_EN"
+
+      - name: Anglická varianta renderuje stejně
+        run: |
+          # Kód je stejný, ale to ještě neznamená stejnou geometrii --
+          # ověří se to na výstupu: STL musí být bajt na bajt shodné.
+          for mode in preview print pocket; do
+            docker run --rm --user "$(id -u):$(id -g)" \
+              -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache \
+              -v "$PWD":/work -w /work "$IMAGE" \
+              openscad -o "/work/out-en-$mode.stl" -D "mode=\"$mode\"" \
+              "$MODEL_EN" > "log-en-$mode.txt" 2>&1
+            if grep -qE '^(ERROR|WARNING)' "log-en-$mode.txt"; then
+              echo "::error::anglická varianta, režim $mode: chyby/varování"
+              grep -E '^(ERROR|WARNING)' "log-en-$mode.txt"
+              exit 1
+            fi
+            if ! cmp -s "out-$mode.stl" "out-en-$mode.stl"; then
+              echo "::error::anglická varianta má jinou geometrii (režim $mode)"
+              exit 1
+            fi
+            echo "  $mode: shodné"
+          done
 
       - name: Rozvržení se vejde na podložku
         run: |

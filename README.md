@@ -31,6 +31,23 @@ Parametry jsou rozdělené do skupin (`1 Rozměry krabičky` … `9 Zobrazení a
 každý má popis a tam, kde to má smysl, i rozsah nebo výčet hodnot. Odvozené
 hodnoty jsou ve skupině `Hidden`, takže do formuláře nelezou.
 
+## Jazykové varianty
+
+| soubor | jazyk komentářů |
+|---|---|
+| `rugged-box-v2.scad` | čeština (původní) |
+| `rugged-box-v2-en.scad` | angličtina |
+
+Kód je v obou souborech **znak po znaku stejný**, liší se jen komentáře,
+popisy v Customizeru a texty chybových hlášek. Hlídá to CI dvakrát:
+
+1. `tools/check-lang.py` porovná oba soubory po odstranění komentářů a řetězců,
+2. oba soubory se vyrenderují ve třech režimech a STL musí být **bajt na bajt
+   shodné**.
+
+Když měníš model, uprav oba soubory — nebo uprav český a anglický doladí
+překlad. Rozjetí kódu CI zastaví.
+
 ## Požadavky
 
 OpenSCAD — vyvíjeno a testováno na `openscad-nightly 2026.11.14`. Nápis na víku
