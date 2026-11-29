@@ -22,3 +22,7 @@ Thumbs.db
 out-*
 log-*.txt
 dist/
+
+# Python cache
+__pycache__/
+*.pyc
