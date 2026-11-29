@@ -182,7 +182,9 @@ jobs:
             -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache \
             -v "$PWD":/work -w /work "$IMAGE" \
             openscad -o /work/out-insert-fit.stl -D 'have_insert=true' \
-            tests/insert-fit.scad > log-insert-fit.txt 2>&1
+            tests/insert-fit.scad > log-insert-fit.txt 2>&1 || true
+          # Prázdný průnik vrací nenulový kód ("Current top level object is
+          # empty"), proto || true -- posuzuje se až podle obsahu souboru.
           if grep -qE '^(ERROR|WARNING)' log-insert-fit.txt; then
             echo "::error::test vložky vypsal chyby nebo varování"
             grep -E '^(ERROR|WARNING)' log-insert-fit.txt
