@@ -105,6 +105,18 @@ Skript umí i místní OpenSCAD místo docker image:
 OPENSCAD=/snap/bin/openscad-nightly tools/export.sh
 ```
 
+## Kopie mimo git
+
+`tools/sync.sh [cíl]` zrcadlí projekt do jiné složky (záloha, gdrive, USB):
+
+- zkopíruje všechno kromě `.git/` (historie) a `dist/` (mezivýstupy),
+- navíc hotové STL a DXF z `dist/`, pokud existují,
+- v cíli nic nemaže — starší soubory, které v projektu nejsou, zůstanou,
+- na konci porovná md5 modelu v obou kopiích a spadne, když nesedí.
+
+Bez argumentu použije výchozí cestu z hlavičky skriptu; jinde dej cíl jako
+argument.
+
 ## Fonty
 
 `lid_label_text` potřebuje font, který OpenSCAD dohledá. Když chybí, vypíše
