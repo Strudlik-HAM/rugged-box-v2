@@ -25,6 +25,12 @@ All parts print without supports. Code comments are in Czech.*
 - **Tolerance jako konstanty** (`fit_gap`, `play`, `hole_clear`…) a asserty,
   které u nesmyslných vstupů spadnou místo tichého vygenerování špatného dílu.
 
+## Customizer
+
+Parametry jsou rozdělené do skupin (`1 Rozměry krabičky` … `9 Zobrazení a barvy`),
+každý má popis a tam, kde to má smysl, i rozsah nebo výčet hodnot. Odvozené
+hodnoty jsou ve skupině `Hidden`, takže do formuláře nelezou.
+
 ## Požadavky
 
 OpenSCAD — vyvíjeno a testováno na `openscad-nightly 2026.11.14`. Nápis na víku

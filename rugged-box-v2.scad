@@ -185,157 +185,217 @@
 // 1. UŽIVATELSKÉ PARAMETRY  (vše v mm)
 // ============================================================================
 
-/* --- rozměry krabičky (vnitřní) --- */
-inner_x     = 210;      // vnitřní šířka
-inner_y     = 115;      // vnitřní hloubka
-wall        = 3.5;      // tloušťka stěny (doporučeno 2,4 - 5)
+/* [1 Rozměry krabičky] */
+// Pozor: vnější rozměr = vnitřní + 4*wall (na každé straně dvě tloušťky
+// stěny -- dutina, přechod a vnější plášť). Výchozí 210x115 => 224x129 mm.
 
-/* --- výšky (vnitřní) --- */
-base_h      = 33;       // vnitřní výška dna;  musí být > 7*wall
-lid_h       = 4.1*wall; // výška víka;          musí být > 4*wall
+// Vnitřní šířka krabičky (mm)
+inner_x     = 210;
+// Vnitřní hloubka krabičky (mm)
+inner_y     = 115;
+// Tloušťka stěny (mm); 2,4 - 5 mm, pod 2,4 se stěna tiskne špatně
+wall        = 3.5;   // [2.4:0.1:6]
+// Vnitřní výška dna (mm); musí být větší než 7*wall kvůli šroubovým věžím
+base_h      = 33;    // [10:0.5:200]
+// Výška víka (mm); musí být větší než 4*wall. Dřív se počítala jako
+// 4,1*wall, teď je zadaná v mm -- změna tloušťky stěny ji nemění.
+lid_h       = 14.35; // [8:0.5:60]
 
-/* --- šroub M3 a klipy --- */
-bolt_len    = 30;           // délka šroubu M3, který máš k dispozici
-bolt_d      = 3;            // průměr závitu M3;  musí být < wall
-clip_w      = bolt_len/2 - 0.6;  // délka kanálu v klipu  -- odvozeno, neměnit
-clip_sup_w  = bolt_len/4;        // šířka šroubového bloku -- odvozeno, neměnit
-clip_sup_gap= 0.3;          // mezera mezi sousedními bloky na stěně
-two_sided   = false;        // true = klipy na obou stranách (dřív disableHINGE)
+/* [2 Šroub a klipy] */
+// Klipy drží víko; jejich rozměry se odvozují z délky a průměru šroubu,
+// který máš k dispozici (nic dalšího se nenastavuje).
 
-/* --- tolerance a vůle --- */
-fit_gap     = 0.15;     // vůle těsnicí lišty na jednu stranu (doporučeno 0,1-0,25)
-play        = 0.2;      // běžná montážní vůle (panel, sedla)
-hole_clear  = 0.2;      // přídavek k průchozí díře pro šroub
-hole_taper  = 0.4;      // zúžení kuželové (samozávitné) díry
-hole_cs_len = 5;        // délka zahloubení pro hlavu šroubu
+// Délka šroubu M3, který máš -- určuje délku kanálu v klipu
+bolt_len    = 30;    // [10:1:80]
+// Průměr závitu M3 (mm); musí být menší než wall, jinak klip neprojde stěnou
+bolt_d      = 3;     // [2:0.5:5]
+// Mezera mezi sousedními šroubovými bloky na stěně (mm)
+clip_sup_gap = 0.3;  // [0:0.1:2]
+// Klipy na obou stranách (true) nebo jen na přední (false)
+two_sided   = false;
 
-/* --- panel (laserované nebo tištěné čelo) --- */
-panel_t          = 2;      // tloušťka panelu
-panel_inset_base = 2;      // čelo šroubových věží pod okrajem dna
-panel_inset_lid  = 2;      // totéž pro víko
-panel_screw_d    = 3;      // průměr šroubu panelu
-have_panel_base  = false;  // true = dno má šroubové věže pro panel
-have_panel_lid   = false;  // true = víko má šroubové věže pro panel
+/* [3 Tolerance] */
+// Vůle určují, jak snadno půjde krabička zavřít a jak těsně sedí panel.
+// Menší číslo = těsnější spoj, ale větší riziko, že se díly nedají sestavit.
 
-/* --- rozměrový popisek na vnitřní straně dna --- */
-// Gravírované rozměry ("224x129x54.35 | 3.5 mm"). Výchozí stav: vypnuto.
-// Nápis na víku (lid_label_text) je na tomto parametru nezávislý.
-engrave        = false;  // true = gravírovat rozměry na dno
-engrave_depth  = 0.6;    // hloubka gravírování
-label_size     = 0;      // 0 = automaticky (inner_x/16)
-label_font     = "Tahoma:style=Bold";
-                         // Musí to být rodina, kterou OpenSCAD opravdu vidí --
-                         // poznáš to v Help -> Font List (musí tam být i se
-                         // vzorkem písma). Prázdné "" nenajde nic.
-                         // Ověřeno u tohoto sestavení: Tahoma, Taquoma.
-                         // DejaVu Sans a Liberation Sans v seznamu nejsou,
-                         // i když je systém má.
-label_text     = "";     // "" = automatický text podle rozměrů
+// Vůle těsnicí lišty na jednu stranu (mm); 0,1 - 0,25
+fit_gap     = 0.15;  // [0.05:0.01:0.4]
+// Běžná montážní vůle pro panel a sedla (mm)
+play        = 0.2;   // [0:0.05:0.6]
+// Přídavek k průchozí díře pro šroub (mm)
+hole_clear  = 0.2;   // [0:0.05:0.6]
+// Zúžení kuželové (samozávitné) díry (mm)
+hole_taper  = 0.4;   // [0:0.1:1.5]
+// Délka zahloubení pro hlavu šroubu (mm)
+hole_cs_len = 5;     // [2:0.5:12]
 
-/* --- přihrádky --- */
-// PŘÍKLAD: soubor je nastavený na symetrickou mřížku 3 x 3 -- devět stejných
-// přihrádek, soustava je symetrická podle obou středních rovin.
-//   buňka: (210 - 2*2)/3 = 68,67 mm na šířku, (115 - 2*2)/3 = 37,0 mm na hloubku
-// Pro krabici bez přihrádek přepni compartments na "none".
-compartments = "grid";  // [none:sizes:grid]  -- přepážky jsou jen ve dnu
-div_t        = 2.0;     // tloušťka přepážky (>= 1,2 mm = 3 perimetry)
-div_overlap  = 0.3;     // přesah přepážky do stěny a dna (spojení bez spáry)
-div_top_clear= 0.2;     // přepážka končí pod okrajem, aby se víko nedotýkalo
-comp_h       = 0;       // výška přepážek; 0 = do plné výšky dílu
+/* [4 Přihrádky] */
+// Přepážky jsou jen ve dnu (ve víku nedávají smysl).
+// Výchozí stav je příklad: symetrická mřížka 3 x 3, buňka 68,67 x 37,0 mm.
 
-// režim "sizes": volné rozměry jednotlivých přihrádek (bez přepážek)
-comp_x     = [60, 60];  // šířky sloupců zleva doprava;  [] = jeden sloupec
-comp_y     = [];        // hloubky řádků od zadní (pantové) stěny k přední;  [] = 1 řádek
-comp_fill  = "last";    // [last:scale:equal]  co se zbytkem místa
-//
-// Stejný výsledek jako mřížka 3 x 3 jde zapsat i přes "sizes" (hodí se, když
-// chceš nestejné sloupce). Zápis výrazem drží symetrii i po změně rozměrů:
-//   compartments = "sizes";
-//   comp_x = [(inner_x - 2*div_t)/3, (inner_x - 2*div_t)/3, (inner_x - 2*div_t)/3];
-//   comp_y = [(inner_y - 2*div_t)/3, (inner_y - 2*div_t)/3, (inner_y - 2*div_t)/3];
+// Jak se přihrádky zadávají: none = žádné, sizes = volné rozměry, grid = počet buněk
+compartments = "grid";  // [none, sizes, grid]
+// Tloušťka přepážky (mm); pod 1,2 mm se netiskne spolehlivě
+div_t        = 2.0;     // [1.2:0.1:5]
+// Přesah přepážky do stěny a dna (mm) -- spojení bez spáry
+div_overlap  = 0.3;     // [0:0.1:1]
+// Přepážka končí pod okrajem (mm), aby se víko nedotýkalo
+div_top_clear = 0.2;    // [0:0.1:2]
+// Výška přepážek (mm); 0 = do plné výšky dílu
+comp_h       = 0;       // [0:1:200]
 
-// režim "grid": počet buněk, rozměry se dopočítají rovnoměrně
-grid_cols  = 3;         // 3 sloupce
-grid_rows  = 3;         // 3 řady  -> symetrická mřížka 3 x 3
-grid_mask  = [];        // [] = každá buňka zvlášť
-                        // jinak řádky jako text: stejný znak = tatáž přihrádka,
-                        // řádek 0 = strana u pantu, znak 0 = levá strana
-                        // např. ["AAB", "CDB"]  -> 3 sloupce x 2 řady, 4 přihrádky
+// Režim sizes: šířky sloupců zleva doprava (mm); prázdné [] = jeden sloupec
+comp_x     = [60, 60];
+// Režim sizes: hloubky řádků od pantové stěny (mm); prázdné [] = jeden řádek
+comp_y     = [];
+// Režim sizes: co se zbytkem místa -- last = poslední, scale = úměrně, equal = stejně
+comp_fill  = "last";    // [last, scale, equal]
 
-/* --- kapsa ve víku (na dokumentaci nebo kabely) --- */
-// Každá kapsa je obdélník zadaný v POMĚRECH 0..1 vůči vnitřnímu půdorysu:
-//     [x0, y0, x1, y1]
-//   0,0  = levý zadní roh (strana u pantu)
-//   1,1  = pravý přední roh
-// Kapsa = stěny postavené na vnitřní ploše víka + 45stupňové zkosení na jejich
-// vrcholu (límec). Dno kapsy je deska víka, nic se nevybírá.
-// Obrys se ořezává podle dutiny, takže kapsa může být až ke stěně (poměr 0
-// nebo 1) a v rozích převezme zaoblení víka.
-//
-//   jedna kapsa na 60 % šířky od levé strany:   [[0, 0, 0.6, 1]]
-//   dvě kapsy po 25 % z obou stran:             [[0, 0, 0.25, 1], [0.75, 0, 1, 1]]
-//   kapsa 60 % šířky uprostřed:                 [[0.2, 0, 0.8, 1]]
-//   kapsa přes celou šířku, jen půl hloubky:    [[0, 0, 1, 0.5]]
-have_lid_pocket = true;     // true = postavit kapsy (samostatný díl na přilepení)
+// Režim grid: počet sloupců
+grid_cols  = 3;         // [1:1:10]
+// Režim grid: počet řad (řádek 0 je u pantu)
+grid_rows  = 3;         // [1:1:10]
+// Slučování buněk: řádky jako text, stejný znak = tatáž přihrádka.
+// Prázdné [] = každá buňka zvlášť. Příklad: ["AAB", "CDB"] = 3 sloupce,
+// 2 řady, 4 přihrádky, přihrádka B má L-tvar.
+grid_mask  = [];
+
+/* [5 Kapsa ve víku] */
+// Plochá kapsa na kabely nebo dokumentaci: deska + bočnice na třech
+// stranách, lepí se na vnitřní plochu víka. Je to samostatný díl -- jako
+// součást víka by deska byla 120mm most a tiskla by se jen s podpěrami.
+
+// Postavit kapsu (samostatný díl na přilepení)
+have_lid_pocket = true;
+// Kapsy jako obdélníky v poměrech 0..1 vůči vnitřnímu půdorysu: [x0, y0, x1, y1].
+// 0,0 = levý zadní roh (u pantu), 1,1 = pravý přední. Příklad jedné kapsy na
+// 60 % šířky: [[0, 0, 0.6, 1]]. Seznam nejde editovat v Customizeru.
 lid_pockets   = [[0, 0, 0.6, 1]];
-pocket_gap    = 0;       // světlá výška štěrbiny; 0 = maximální možná (12,45 mm)
-pocket_edge_gap = 0.3;   // co nechat mezi deskou kapsy a okrajem víka
-pocket_plate_t= 1.6;     // tloušťka desky kapsy
-pocket_wall_t = 2.0;     // tloušťka bočnic
-pocket_play   = 0.2;     // vůle proti stěnám víka (na každou stranu)
-pocket_open   = "x+";    // [x+:x-:y+:y-] kterou stranou se zasouvá
-pocket_rib    = 1.5;     // zarážka v ústí, aby obsah nevypadl (0 = bez)
-pocket_r      = 6;       // radius rohů kapsy
+// Světlá výška štěrbiny (mm); 0 = maximální možná (podle hloubky víka)
+pocket_gap    = 0;      // [0:0.5:30]
+// Co nechat mezi deskou kapsy a okrajem víka (mm)
+pocket_edge_gap = 0.3;  // [0.1:0.05:2]
+// Tloušťka desky kapsy (mm)
+pocket_plate_t = 1.6;   // [1.2:0.2:4]
+// Tloušťka bočnic kapsy (mm)
+pocket_wall_t = 2.0;    // [1.2:0.2:5]
+// Vůle proti stěnám víka na každou stranu (mm)
+pocket_play   = 0.2;    // [0:0.05:1]
+// Kterou stranou se do kapsy zasouvá: x+ = k pravému kraji
+pocket_open   = "x+";   // [x+, x-, y+, y-]
+// Zarážka v ústí, aby obsah nevypadl (mm); 0 = bez zarážky
+pocket_rib    = 1.5;    // [0:0.5:5]
+// Poloměr rohů kapsy (mm)
+pocket_r      = 6;      // [0:1:20]
 
-/* --- nápis na víku: co je v krabici --- */
+/* [6 TPU těsnění] */
+// Drážka a lišta těsní plast na plast. Pro vyšší vodotěsnost jde do drážky
+// vložit TPU šňůra, kterou lišta stlačí. Rozměry šňůry se odvozují z drážky
+// a lišty, nezadávají se -- mění se jen stlačení a vůle.
+
+// Postavit TPU těsnění (samostatný díl; v náhledu je vidět v drážce)
+have_gasket    = true;
+// Stlačení šňůry lištou v zavřeném stavu; 0,25 = 25 %, TPU 95A snese 20-30 %
+gasket_squish  = 0.25;  // [0.1:0.01:0.4]
+// Vůle ke stěnám drážky na jednu stranu (mm); 0 = natěsno, šňůra drží sama
+gasket_play    = 0.1;   // [0:0.05:0.4]
+// Zkosení horní hrany šňůry, 45 stupňů (mm)
+gasket_chamfer = 0.4;   // [0.1:0.1:1.2]
+
+/* [7 Nápis na víku] */
 // Gravíruje se do VNĚJŠÍ plochy víka, takže je čitelný na zavřené krabici.
 // Uvnitř by ho zakryla kapsa. Prázdný text = žádný nápis.
-lid_label_text   = "Testovací název";  // "" = žádný nápis; jinak co je v krabici
-lid_label_size   = 0;       // 0 = automaticky (inner_x/16)
-lid_label_depth  = 0.8;     // hloubka gravírování do vnější plochy víka
-lid_label_pos    = [0, 0];  // posun od středu víka
-lid_label_flip   = true;    // text se řeže do spodní plochy víka, proto se
-                            // otáčí o 180 stupňů; kdyby byl naopak, přepni
-                            // na false (ověřeno renderem, viz changelog)
-// Když se nápis neobjeví, chybí font: v konzoli je "Can't get font".
-// Pak dej label_font = "" (výchozí font systému) nebo jinou rodinu.
+// Když se nápis neobjeví, chybí font -- v konzoli je "Can't get font".
 
-/* --- barvy v náhledu (na geometrii ani export nemají vliv) --- */
-show_colors = true;      // false = všechno stejnou barvou
-col_base    = "#D8C48A"; // dno
-col_lid     = "#8FA9BF"; // víko
-col_div     = "#A9713A"; // přepážky ve dnu
-col_pocket  = "#E0762E"; // límec kapsy (označuje obrys kapsy)
-col_rib     = "#6E9B5A"; // těsnicí lišta na víku
-col_clip    = "#B23A2E"; // klipy
-col_panel   = "#8A8A8A"; // čelní panel
-col_gasket  = "#111111"; // TPU těsnění (černá; né úplně #000, ta
-                         // v náhledu zplošťuje stínování)
+// Co je v krabici; "" = žádný nápis
+lid_label_text   = "Testovací název";
+// Velikost písma (mm); 0 = automaticky (inner_x/16)
+lid_label_size   = 0;    // [0:1:60]
+// Hloubka gravírování do vnější plochy víka (mm)
+lid_label_depth  = 0.8;  // [0.2:0.1:3]
+// Posun nápisu od středu víka v mm: [x, y]
+lid_label_pos    = [0, 0];
+// Otočit nápis o 180 stupňů (text se řeže do spodní plochy víka);
+// true = správně čitelné na zavřené krabici
+lid_label_flip   = true;
 
-/* --- zobrazení, rozvržení na podložku --- */
-mode        = "preview";   // [preview:print:pocket:part:dxf]
-part_name   = "base";      // [base:lid:clip:pocket:trowel:gasket] pro mode = "part"
-open_angle  = 120;         // [0:150]  úhel otevření víka v náhledu
-layout_gap  = 6;           // mezera mezi díly při tisku
-layout_pocket = true;      // false = kapsu do rozvržení nedávej (tiskni ji
-                           //         zvlášť v mode = "pocket")
-fn_scale    = 1.2;         // [0.6:0.1:2]  jemnost oblouků; 1,2 ~ shodná s originálem ($fn=60)
+/* [8 Panel a popisek dna] */
+// Panel je laserované nebo tištěné čelo, které se šroubuje na šroubové
+// věže uvnitř dna nebo víka. Bez zapnutého panelu režim dxf spadne na assert.
 
+// Tloušťka panelu (mm)
+panel_t          = 2;    // [1:0.1:6]
+// Čelo šroubových věží pod okrajem dna (mm)
+panel_inset_base = 2;    // [0.5:0.5:20]
+// Totéž pro víko (mm)
+panel_inset_lid  = 2;    // [0.5:0.5:20]
+// Průměr šroubu panelu (mm)
+panel_screw_d    = 3;    // [2:0.5:5]
+// Dno má šroubové věže pro panel
+have_panel_base  = false;
+// Víko má šroubové věže pro panel
+have_panel_lid   = false;
 
-// ============================================================================
+// Gravírovat rozměry na vnitřní stranu dna ("224x129x54.35 | 3.5 mm")
+engrave        = false;
+// Hloubka gravírování popisku (mm)
+engrave_depth  = 0.6;    // [0.2:0.1:2]
+// Velikost písma popisku (mm); 0 = automaticky
+label_size     = 0;      // [0:1:60]
+// Font popisku; musí to být rodina, kterou OpenSCAD vidí (Help -> Font List)
+label_font     = "Tahoma:style=Bold";
+// Text popisku; "" = automaticky podle rozměrů
+label_text     = "";
+
+/* [9 Zobrazení a barvy] */
+// Barvy mají vliv jen na náhled, do STL ani DXF se nedostanou.
+
+// Co se vyrenderuje (viz hlavička souboru)
+mode        = "preview";  // [preview, print, pocket, part, dxf]
+// Který díl pro mode = "part"
+part_name   = "base";     // [base, lid, clip, pocket, trowel, gasket]
+// Úhel otevření víka v náhledu (stupně)
+open_angle  = 120;        // [0:1:150]
+// Mezera mezi díly při tisku (mm)
+layout_gap  = 6;          // [2:0.5:30]
+// Dát kapsu do společného rozvržení (false = tiskni ji zvlášť v mode = "pocket")
+layout_pocket = true;
+// Jemnost oblouků; 1,2 odpovídá původnímu modelu ($fn = 60)
+fn_scale    = 1.2;        // [0.6:0.05:2]
+// Obarvovat díly v náhledu
+show_colors = true;
+// Barva dna
+col_base    = "#D8C48A";
+// Barva víka
+col_lid     = "#8FA9BF";
+// Barva přepážek
+col_div     = "#A9713A";
+// Barva kapsy
+col_pocket  = "#E0762E";
+// Barva těsnicí lišty
+col_rib     = "#6E9B5A";
+// Barva klipů
+col_clip    = "#B23A2E";
+// Barva panelu
+col_panel   = "#8A8A8A";
+// Barva TPU těsnění
+col_gasket  = "#111111";
+
+/* [Hidden] */
+// Odvozené hodnoty -- v Customizeru se neukazují, mění se s parametry výše.
+
+// délka kanálu v klipu a šířka šroubového bloku
+clip_w      = bolt_len/2 - 0.6;
+clip_sup_w  = bolt_len/4;
+
 // 2. ODVOZENÉ HODNOTY A KONTROLY  -- neměnit
 // ============================================================================
 
 outer_x  = inner_x + 4*wall;                       // 224,0
 outer_y  = inner_y + 4*wall;                       // 129,0
 outer_h  = (wall + base_h) + (wall + lid_h);       // 54,35 zavřená krabička
-// TPU těsnění do drážky -- volitelné, pro vyšší vodotěsnost
-have_gasket    = true;    // true = postavit těsnicí šňůru (a ukázat ji
-                          //        v náhledu); false = bez těsnění
-gasket_squish  = 0.25;    // stlačení lištou v zavřeném stavu (0,10 - 0,40)
-gasket_play    = 0.1;     // vůle ke stěnám drážky na jednu stranu
-                          // (0 = natěsno, šňůra pak v drážce drží sama)
-gasket_chamfer = 0.4;     // zkosení horní hrany (45 stupňů)
+// Parametry těsnění jsou v sekci 1 (skupina 6); tady se jen odvozují
+// rozměry šňůry z drážky a lišty.
 
 rib_h    = 0.5*wall;                               // výška těsnicí lišty
 groove_h = wall + 0.1;                             // hloubka drážky (0,1 nad okraj)
@@ -697,7 +757,11 @@ module gasket_2d(shrink = 0) {
 // Slouží pro testy (tests/gasket-fit.scad), kde se ověřuje, že se guma
 // vejde a že ji lišta stlačí. V náhledu sestavy záměrně není.
 module gasket_in_groove() {
-    translate([0, 0, base_h]) gasket();
+    // 0,01 mm nad dnem drážky: guma by jinak ležela přesně na dně, tedy
+    // plocha na ploše. Koplanární plochy rozhodují v booleovských operacích
+    // "o chlup" -- měnily počet komponent podle zaokrouhlení vstupů.
+    // Na tisku ani na těsnění se 0,01 mm neprojeví.
+    translate([0, 0, base_h + 0.01]) gasket();
 }
 
 module gasket() {

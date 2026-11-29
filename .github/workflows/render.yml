@@ -84,10 +84,12 @@ jobs:
       - name: Vodotěsnost a počty dílů
         run: |
           # Počty dílů podle výchozího nastavení souboru:
-          #   preview  dno + víko + 2 klipy
-          #   print    6 dílů rozložených na podložku
+          #   preview  dno + těsnění + otevřené víko + kapsa + klipy
+          #   print    7 dílů rozložených na podložku
           #   pocket   jen kapsa
-          python3 tools/stlcheck.py out-preview.stl --components 3
+          # Počítají se jen tělesa s objemem -- nulové plošky z koplanárních
+          # řezů se ignorují (jinak počet skáče podle zaokrouhlení vstupů).
+          python3 tools/stlcheck.py out-preview.stl --components 5
           python3 tools/stlcheck.py out-print.stl   --components 7
           python3 tools/stlcheck.py out-pocket.stl  --components 1
 

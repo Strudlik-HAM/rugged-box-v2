@@ -73,8 +73,14 @@ def check_watertight(tris):
     return open_edges
 
 
-def count_components(tris):
-    """Počet samostatných těles (union-find přes sdílené vrcholy)."""
+def components(tris):
+    """Rozdělí trojúhelníky na souvislé komponenty (union-find přes vrcholy).
+
+    Vrací seznam seznamů trojúhelníků. Pozor: booleovské operace občas
+    nechají v síti plošku o nulovém objemu (např. 4 vrcholy v jedné rovině
+    po koplanárním řezu). Takový útržek není těleso -- count_components()
+    ho proto nepočítá.
+    """
     parent = {}
 
     def find(a):
@@ -94,7 +100,16 @@ def count_components(tris):
             parent.setdefault(k, k)
         union(ks[0], ks[1])
         union(ks[1], ks[2])
-    return len({find(k) for k in parent})
+
+    groups = {}
+    for tri in tris:
+        groups.setdefault(find(key(tri[0])), []).append(tri)
+    return list(groups.values())
+
+
+def count_components(tris, eps=0.001):
+    """Počet těles s nenulovým objemem; nulové plošky se ignorují."""
+    return sum(1 for c in components(tris) if abs(volume(c)) > eps)
 
 
 def volume(tris):
