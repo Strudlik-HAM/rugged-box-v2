@@ -9,6 +9,7 @@
 #   dist/rugged-box-v2-<díl>.stl        jednotlivé díly (base, lid, clip,
 #                                       pocket, trowel), každý zvlášť
 #   dist/rugged-box-v2-gasket.stl       volitelné TPU těsnění do drážky
+#   dist/rugged-box-v2-insert.stl       volitelná TPU vložka do přihrádky
 #   dist/rugged-box-v2-panel-base.dxf   obrys panelu pro laser
 #
 # DXF se navíc kopíruje do exports/, odkud je v gitu: je malý a textový,
@@ -50,9 +51,11 @@ for part in base lid clip pocket trowel; do
         -D 'mode="part"' -D "part_name=\"$part\""
 done
 
-# těsnění je volitelné, proto se zapíná parametrem; do releasu patří taky
+# volitelné TPU díly se zapínají parametrem; do releasu patří taky
 render "$DIST/rugged-box-v2-gasket.stl" \
     -D 'mode="part"' -D 'part_name="gasket"' -D 'have_gasket=true'
+render "$DIST/rugged-box-v2-insert.stl" \
+    -D 'mode="part"' -D 'part_name="insert"' -D 'have_insert=true'
 
 render "$DIST/rugged-box-v2-panel-base.dxf" \
     -D 'mode="dxf"' -D 'have_panel_base=true'

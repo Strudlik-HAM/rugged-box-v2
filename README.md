@@ -153,6 +153,8 @@ mezi VF konektory (BNC, N, SMA, PL, 7/16).
 | `insert_floor_t` | `1,6` | dno děr (0 = průchozí) |
 | `insert_play` | `0,3` | vůle proti stěnám buňky |
 
+![TPU vložka v buňce](docs/insert-in-cell.png)
+
 Počet děr se dopočítá (`insert_cols`/`insert_rows` = 0) — výchozí nastavení dá
 **4 × 2 díry o průměru 14,1 mm** do buňky 68,7 × 37 mm. Poloměr rohů musí být
 aspoň poloměr dutiny, jinak se vložka v rohové buňce zarazí do zaoblené stěny
