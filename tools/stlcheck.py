@@ -70,7 +70,18 @@ def check_watertight(tris):
         back = edges.get((b, a), 0)
         if back != count:
             open_edges += count - back
-    return open_edges
+
+    # Druhý průchod bez zaokrouhlení: hledá hrany, které mají víc než dvě
+    # plochy. Taková hrana vypadá uzavřeně (2 plochy v každém směru), ale
+    # ve skutečnosti se tam dvě tělesa dotýkají hranou -- přesně to hlásí
+    # trimesh jako "not watertight". Zaokrouhlení by to smazalo, proto se
+    # počítá z přesných souřadnic.
+    exact = defaultdict(int)
+    for tri in tris:
+        for i in range(3):
+            exact[(tri[i], tri[(i + 1) % 3])] += 1
+    non_manifold = sum(1 for c in exact.values() if c > 1)
+    return open_edges, non_manifold
 
 
 def components(tris):
@@ -151,7 +162,7 @@ def main():
         xs = [p[0] for tri in tris for p in tri]
         ys = [p[1] for tri in tris for p in tri]
         zs = [p[2] for tri in tris for p in tri]
-        open_edges = check_watertight(tris)
+        open_edges, non_manifold = check_watertight(tris)
         comps = count_components(tris)
 
         print(f"soubor:        {path}")
@@ -163,8 +174,13 @@ def main():
         print(f"dílů:          {comps}")
         print(f"vodotěsný:     {'ANO' if open_edges == 0 else 'NE'}"
               + ("" if open_edges == 0 else f" ({open_edges} neuzavřených hran)"))
+        if non_manifold:
+            print(f"ne-manifold:   {non_manifold} hran se víc než 2 plochami "
+                  f"(dotýkající se tělesa)")
 
         if open_edges:
+            problems += 1
+        if non_manifold:
             problems += 1
         if args.components is not None and comps != args.components:
             print(f"CHYBA: čekáno {args.components} dílů, nalezeno {comps}")

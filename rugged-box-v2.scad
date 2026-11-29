@@ -1676,6 +1676,20 @@ else                       assembly(open_angle);
      Funkce label_width() proto zkouší obojí (m.size[0], jinak m[0]);
      se zápisem metrics[0] vycházelo porovnání undefined <= number.
 
+   ZNÁMÁ VADA: 4 hrany ve víku
+   + Nezávislá validace (trimesh přes MCP) hlásí u víka "not watertight".
+     Příčina je přesně lokalizovaná: 4 hrany mají místo dvou ploch čtyři,
+     všechny v rovině Z = 7,35 mm na vnějších stěnách --
+       (-108,48; ±25,25), (108,5; ±25,25), (-60..-45; 61), (45..60; -61).
+     Dvě plochy se tam dotýkají hranou (tangenciální dotyk), což je stejná
+     třída vady jako koplanární plochy. Pro tisk to nevadí -- PrusaSlicer
+     síť opraví a díl se tiskne, ověřeno opakovaně. Opravit to znamená
+     najít, které dva rysy se v Z = 7,35 potkávají, a posunout je o setinu.
+   + stlcheck.py proto nově počítá i ne-manifold hrany (víc než dvě plochy)
+     z přesných souřadnic. Dřív je neviděl: hrana se dvěma plochami v každém
+     směru vypadá uzavřeně. Otevřené hrany se dál počítají se zaokrouhlením,
+     to léčí vlasové trhliny vzniklé float32 v STL.
+
    OPRAVA NÁHLEDU
    7. Víko se otáčelo kolem počátku souřadnic, ne kolem osy pantu
       (y = -69,75, z = 36,5). Při open_angle = 120 vycházelo Z = -8,9,
