@@ -184,6 +184,10 @@
    ============================================================================ */
 
 
+// The shapes the TPU insert should hold live in a separate file -- its header
+// describes the coordinates and contains examples. Here it is only included.
+include <insert-cutouts.scad>
+
 // ============================================================================
 // 1. USER PARAMETERS  (everything in mm)
 // ============================================================================
@@ -387,34 +391,21 @@ col_gasket  = "#111111";
 col_insert  = "#2B2B33";
 
 /* [10 Insert for compartments] */
-// Optional TPU insert for one grid cell: a plate with a matrix of holes the
-// items are pressed into and held by friction. The hole is deliberately
-// smaller than the item -- by insert_grip. It is computed for a cell, not for
-// a merged compartment. Example: adapters between RF connectors (BNC, N, SMA).
+// Optional TPU insert for one grid cell. The box builds the PLATE; the shapes
+// it should hold are in insert-cutouts.scad -- that is where hole diameters,
+// pockets, DXF cutouts and the like are changed. This file only handles the
+// plate.
 
 // Build the insert (a separate part; visible in the cell in the preview)
 have_insert   = false;
 // Cell the insert belongs to: [column, row] from the left hinge corner
 insert_cell   = [0, 0];
-// Insert thickness (mm); must be less than the inner height of the base
+// Thickness of the insert plate (mm); must be less than the inner base height
 insert_t      = 12;    // [4:0.5:40]
-// Thickness of the hole floors (mm); 0 = through holes
-insert_floor_t = 1.6;  // [0:0.2:6]
-// Diameter of the item the hole is for (mm)
-insert_item_d = 14.5;  // [3:0.5:60]
-// How much smaller the hole is than the item (mm on diameter) -- this grips
-insert_grip   = 0.4;   // [0:0.1:2]
-// Wall between holes (mm)
-insert_wall_t = 1.6;   // [0.8:0.2:6]
 // Play against the cell walls on each side (mm)
 insert_play   = 0.3;   // [0:0.05:1.5]
-// Hole pitch (mm); 0 = hole diameter + wall
-insert_pitch  = 0;     // [0:0.5:80]
-// Corner radius of the insert (mm)
+// Corner radius of the plate (mm); the box raises it to at least the cavity radius
 insert_r      = 3;     // [0:0.5:15]
-// Number of holes; 0 = as many as fit into the cell
-insert_cols   = 0;     // [0:1:20]
-insert_rows   = 0;     // [0:1:20]
 
 /* [Hidden] */
 // Derived values -- hidden in the Customizer, they change with the parameters above.
@@ -500,8 +491,6 @@ assert(!have_insert || compartments != "none",
        "the insert needs compartments: compartments must be \"grid\" or \"sizes\"");
 assert(!have_insert || insert_t < base_h,
        "the insert is taller than the inner height of the base: insert_t < base_h");
-assert(!have_insert || ins_hole > 2,
-       "the insert hole came out below 2 mm -- reduce insert_grip");
 assert(!have_insert || ins_w > 8 && ins_d > 8,
        "the cell is too small for an insert (less than 8 mm after play)");
 assert(gasket_squish >= 0.10 && gasket_squish <= 0.40,
@@ -592,17 +581,12 @@ ins_col  = min(insert_cell[0], n_comp_x - 1);
 ins_row  = min(insert_cell[1], n_comp_y - 1);
 ins_w    = comp_sx[ins_col] - 2*insert_play;
 ins_d    = comp_sy[ins_row] - 2*insert_play;
-ins_hole = insert_item_d - insert_grip;              // the hole is smaller than the item
-ins_pitch = insert_pitch > 0 ? insert_pitch : ins_hole + 2*insert_wall_t;
 // The cavity corner is rounded, so an insert in a corner cell needs at least
 // that radius -- otherwise its corner pushes into the wall. Inner cells have
 // square corners and the rounding does not hurt.
 ins_corner_r = (5.5*wall - 2*fit_gap)/2;
 ins_r_eff    = max(insert_r, ins_corner_r + insert_play);
 
-// how many holes fit: n holes take n*diameter + (n-1)*wall, hence +wall up top
-ins_cols = insert_cols > 0 ? insert_cols : max(1, floor((ins_w + insert_wall_t)/ins_pitch));
-ins_rows = insert_rows > 0 ? insert_rows : max(1, floor((ins_d + insert_wall_t)/ins_pitch));
 assert(compartments == "none" || min_v(comp_sx) > 4*div_t, "some compartment is too narrow in width");
 assert(compartments == "none" || min_v(comp_sy) > 4*div_t, "some compartment is too narrow in depth");
 assert(lid_label_depth <= wall - 1.2,
@@ -825,8 +809,8 @@ module gasket_2d(shrink = 0) {
 // Used by the tests (tests/gasket-fit.scad), which verify that the rubber
 // fits and that the rib compresses it. Deliberately not part of the assembly preview.
 // TPU insert for a compartment: a plate with a matrix of holes the items are
-// pressed into. The hole is smaller than the item by insert_grip, so the TPU
-// grips it -- that is the whole principle, no latches or lids.
+// pressed into. The shapes come from insert-cutouts.scad; the plate is only
+// what they are subtracted from.
 // It prints flat, holes up, without supports.
 module insert() {
     difference() {
@@ -835,13 +819,8 @@ module insert() {
             offset(r = ins_r_eff) offset(delta = -ins_r_eff)
                 square([ins_w, ins_d], center = true);
 
-        // holes: a grid centred on the plate, the floor keeps insert_floor_t
-        for (j = [0 : ins_rows - 1], i = [0 : ins_cols - 1])
-            translate([(i - (ins_cols - 1)/2)*ins_pitch,
-                       (j - (ins_rows - 1)/2)*ins_pitch,
-                       insert_floor_t])
-                cylinder(h = insert_t - insert_floor_t + 0.1,
-                         d = ins_hole, $fn = fn_for(ins_hole));
+        // the shapes the insert should hold -- defined by insert-cutouts.scad
+        insert_cutouts();
     }
 }
 
@@ -1729,25 +1708,25 @@ else                       assembly(open_angle);
      For a box without a gasket just switch it to false.
 
    TPU INSERT FOR A COMPARTMENT (new feature, optional)
-   + have_insert + insert_cell: a plate with a matrix of holes for one grid
-     cell. Items are pressed into the holes and held by friction -- the hole
-     is smaller than the item by insert_grip. Example: adapters between RF
-     connectors (BNC, N, SMA, PL).
-   + Dimensions are derived from the cell: width and depth = comp_sx/comp_sy
-     minus 2*insert_play, number of holes = as many as fit at a pitch of hole
-     diameter + insert_wall_t. The defaults give 4 x 2 holes of 14.1 mm in a
-     68.7 x 37 mm cell.
-   + The corner radius must be at least the cavity radius (ins_corner_r =
-     (5.5*wall - 2*fit_gap)/2), otherwise the insert in a corner cell pushes
-     into the rounded wall. The test found it: a 60.5 mm3 collision.
-   + The insert sits 0.01 mm above the cavity floor for the same reason as
-     the gasket -- otherwise it lies face on face.
-   + It is not part of the shared layout: the gasket opening already holds the
-     pocket and the trowel and there is no room elsewhere. Export it
+   + have_insert + insert_cell: the box builds the PLATE of an insert for one
+     grid cell. What the insert should hold lives in a separate file
+     insert-cutouts.scad, pulled in with include -- so the box code stays
+     generic and knows no particular shape. An empty module = a plain plate.
+   + Coordinates for the shapes are relative to the plate centre
+     (x = +-ins_w/2, y = +-ins_d/2, z = 0..insert_t); shapes are moved to
+     Z = -1 so they cut through the plate. Circles, rectangles, polygons,
+     text and DXF/SVG imports all work.
+   + Plate dimensions are derived from the cell: comp_sx/comp_sy minus
+     2*insert_play. The corner radius must be at least the cavity radius
+     (ins_corner_r), otherwise the plate in a corner cell pushes into the
+     rounded wall -- the test found it, a 60.5 mm3 collision.
+   + The plate sits 0.01 mm above the cavity floor for the same reason as
+     the gasket.
+   + It is not part of the shared layout: the gasket opening already holds
+     the pocket and the trowel and there is no room elsewhere. Export it
      separately, part_name = "insert".
    + tests/insert-fit.scad in CI: the intersection with the assembly must be
-     zero. The negative control (insert_play = -1) gives 1121 mm3, so the
-     test has teeth.
+     zero; the negative control (insert_play = -1) gives 1121 mm3.
 
    CUSTOMIZER AND LANGUAGE VARIANTS
    + Section 1 is split into groups [1 Box dimensions] to [9 View and

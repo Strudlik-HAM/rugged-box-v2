@@ -138,37 +138,40 @@ a tenká mezera. Ostatní stěny jsou nad 1,8 mm bezpečně.
 
 ## TPU vložka do přihrádky (volitelné)
 
-Pro jednu buňku mřížky jde postavit vložku z TPU: desku s maticí děr, do
-kterých se předměty vmáčknou a guma je drží třením. Příklad použití: redukce
-mezi VF konektory (BNC, N, SMA, PL, 7/16).
+Krabice postaví **desku** vložky do jedné buňky mřížky; co má držet, definuješ
+v samostatném souboru `insert-cutouts.scad`. Ten se vkládá přes `include`,
+takže kód krabice zůstává obecný — ať vložka drží VF redukce, destičky, díly
+z DXF, nebo cokoli jiného.
+
+![TPU vložka v buňce](docs/insert-in-cell.png)
 
 | parametr | výchozí | význam |
 |---|---|---|
 | `have_insert` | `false` | postavit vložku |
 | `insert_cell` | `[0, 0]` | buňka `[sloupec, řada]` od pantového rohu |
-| `insert_t` | `12` | tloušťka vložky |
-| `insert_item_d` | `14,5` | průměr předmětu (mm) |
-| `insert_grip` | `0,4` | o kolik je díra menší = sevření |
-| `insert_wall_t` | `1,6` | stěna mezi dírami |
-| `insert_floor_t` | `1,6` | dno děr (0 = průchozí) |
+| `insert_t` | `12` | tloušťka desky |
 | `insert_play` | `0,3` | vůle proti stěnám buňky |
+| `insert_r` | `3` | poloměr rohů (krabice ho zvětší aspoň na poloměr dutiny) |
 
-![TPU vložka v buňce](docs/insert-in-cell.png)
+### Tvary: `insert-cutouts.scad`
 
-Počet děr se dopočítá (`insert_cols`/`insert_rows` = 0) — výchozí nastavení dá
-**4 × 2 díry o průměru 14,1 mm** do buňky 68,7 × 37 mm. Poloměr rohů musí být
-aspoň poloměr dutiny, jinak se vložka v rohové buňce zarazí do zaoblené stěny
-(řeší `ins_corner_r`, odvozený).
+Souřadnice jsou **od středu desky**: `x = ±ins_w/2`, `y = ±ins_d/2`,
+`z = 0…insert_t`. Tvary se posouvají v Z na −1, aby desku protnuly (odečítají
+se od plného materiálu). Můžeš použít cokoli — kruhy, obdélníky, `polygon()`,
+`text()`, `import()` DXF nebo SVG.
 
-Tiskne se zvlášť — do společného rozvržení se nevejde:
+Příklad v souboru je mřížka 4 × 2 děr 14,1 mm pro VF redukce; nahraď ho svým.
+Prázdný modul = čistá deska, třeba pro nalepení jiného držáku.
 
-```bash
-openscad -o insert.stl -D 'mode="part"' -D 'part_name="insert"' \
-         -D 'have_insert=true' rugged-box-v2.scad
+```scad
+module insert_cutouts() {
+    for (x = [-22, 0, 22])              // tři obdélníkové kapsy
+        translate([x, 0, -1]) cube([20, 30, 100], center = true);
+}
 ```
 
-TPU, vodorovně dírami nahoru, bez podpěr. CI ověřuje, že se do buňky vejde
-(`tests/insert-fit.scad` — průnik se dnem musí být nula).
+Tiskne se zvlášť (`mode = "part"`, `part_name = "insert"`), vodorovně, bez
+podpěr. CI ověřuje, že se deska do buňky vejde (`tests/insert-fit.scad`).
 
 ## Těsnění z TPU (volitelné)
 

@@ -184,6 +184,10 @@
    ============================================================================ */
 
 
+// Tvary, které má TPU vložka držet, jsou v samostatném souboru -- jeho
+// hlavička popisuje souřadnice a obsahuje příklady. Tady se jen vkládá.
+include <insert-cutouts.scad>
+
 // ============================================================================
 // 1. UŽIVATELSKÉ PARAMETRY  (vše v mm)
 // ============================================================================
@@ -387,34 +391,20 @@ col_gasket  = "#111111";
 col_insert  = "#2B2B33";
 
 /* [10 Vložka do přihrádek] */
-// Volitelná vložka z TPU do jedné buňky mřížky: deska s maticí děr, do kterých
-// se předměty vmáčknou a guma je drží třením. Díra je záměrně menší než
-// předmět -- o insert_grip. Počítá se pro buňku, ne pro sloučenou přihrádku.
-// Příklad použití: redukce mezi VF konektory (BNC, N, SMA, PL, 7/16).
+// Volitelná TPU vložka do jedné buňky mřížky. Krabice postaví DESKU; tvary,
+// které má držet, jsou v souboru insert-cutouts.scad -- tam se mění průměry
+// děr, kapsy, výřezy z DXF a podobně. Tady se řeší jen deska.
 
 // Postavit vložku (samostatný díl; v náhledu je vidět v buňce)
 have_insert   = false;
 // Buňka, do které vložka patří: [sloupec, řada] od levého pantového rohu
 insert_cell   = [0, 0];
-// Tloušťka vložky (mm); musí být menší než vnitřní výška dna
+// Tloušťka desky vložky (mm); musí být menší než vnitřní výška dna
 insert_t      = 12;    // [4:0.5:40]
-// Tloušťka dna děr (mm); 0 = díry průchozí
-insert_floor_t = 1.6;  // [0:0.2:6]
-// Průměr předmětu, pro který je díra (mm)
-insert_item_d = 14.5;  // [3:0.5:60]
-// O kolik je díra menší než předmět (mm na průměr) -- tohle dělá sevření
-insert_grip   = 0.4;   // [0:0.1:2]
-// Stěna mezi dírami (mm)
-insert_wall_t = 1.6;   // [0.8:0.2:6]
 // Vůle proti stěnám buňky na každou stranu (mm)
 insert_play   = 0.3;   // [0:0.05:1.5]
-// Rozteč děr (mm); 0 = dopočítat jako průměr díry + stěna
-insert_pitch  = 0;     // [0:0.5:80]
-// Poloměr rohů vložky (mm)
+// Poloměr rohů desky (mm); krabice ho zvětší aspoň na poloměr dutiny
 insert_r      = 3;     // [0:0.5:15]
-// Počet děr; 0 = dopočítat, kolik se do buňky vejde
-insert_cols   = 0;     // [0:1:20]
-insert_rows   = 0;     // [0:1:20]
 
 /* [Hidden] */
 // Odvozené hodnoty -- v Customizeru se neukazují, mění se s parametry výše.
@@ -499,8 +489,6 @@ assert(!have_insert || compartments != "none",
        "vložka potřebuje přihrádky: compartments musí být \"grid\" nebo \"sizes\"");
 assert(!have_insert || insert_t < base_h,
        "vložka je vyšší než vnitřní výška dna: insert_t < base_h");
-assert(!have_insert || ins_hole > 2,
-       "díra vložky vyšla menší než 2 mm -- zmenši insert_grip");
 assert(!have_insert || ins_w > 8 && ins_d > 8,
        "buňka je na vložku moc malá (po odečtení vůle zbylo méně než 8 mm)");
 assert(gasket_squish >= 0.10 && gasket_squish <= 0.40,
@@ -591,16 +579,11 @@ ins_col  = min(insert_cell[0], n_comp_x - 1);
 ins_row  = min(insert_cell[1], n_comp_y - 1);
 ins_w    = comp_sx[ins_col] - 2*insert_play;
 ins_d    = comp_sy[ins_row] - 2*insert_play;
-ins_hole = insert_item_d - insert_grip;              // díra je menší než předmět
-ins_pitch = insert_pitch > 0 ? insert_pitch : ins_hole + 2*insert_wall_t;
 // Roh dutiny je zaoblený, takže vložka v rohové buňce musí mít aspoň stejný
 // poloměr -- jinak se rohem zarazí do stěny. Vnitřní buňky mají rohy pravé,
 // jim zaoblení nevadí.
 ins_corner_r = (5.5*wall - 2*fit_gap)/2;
 ins_r_eff    = max(insert_r, ins_corner_r + insert_play);
-// kolik děr se vejde: n děr zabere n*průměr + (n-1)*stěna, proto +stěna v čitateli
-ins_cols = insert_cols > 0 ? insert_cols : max(1, floor((ins_w + insert_wall_t)/ins_pitch));
-ins_rows = insert_rows > 0 ? insert_rows : max(1, floor((ins_d + insert_wall_t)/ins_pitch));
 
 assert(compartments == "none" || min_v(comp_sx) > 4*div_t, "některá přihrádka je na šířku příliš úzká");
 assert(compartments == "none" || min_v(comp_sy) > 4*div_t, "některá přihrádka je na hloubku příliš úzká");
@@ -826,8 +809,7 @@ module gasket_2d(shrink = 0) {
 // Slouží pro testy (tests/gasket-fit.scad), kde se ověřuje, že se guma
 // vejde a že ji lišta stlačí. V náhledu sestavy záměrně není.
 // TPU vložka do přihrádky: deska s maticí děr, do kterých se předměty
-// vmáčknou. Díra je o insert_grip menší než předmět, takže je guma drží
-// třením -- to je celý princip, žádné zámky ani víčka.
+// vmáčknou. Tvary dodává insert-cutouts.scad; deska se jen odečte od nich.
 // Tiskne se vodorovně, dírami nahoru, bez podpěr.
 module insert() {
     difference() {
@@ -836,13 +818,8 @@ module insert() {
             offset(r = ins_r_eff) offset(delta = -ins_r_eff)
                 square([ins_w, ins_d], center = true);
 
-        // díry: mřížka vycentrovaná v desce, dno nechává insert_floor_t
-        for (j = [0 : ins_rows - 1], i = [0 : ins_cols - 1])
-            translate([(i - (ins_cols - 1)/2)*ins_pitch,
-                       (j - (ins_rows - 1)/2)*ins_pitch,
-                       insert_floor_t])
-                cylinder(h = insert_t - insert_floor_t + 0.1,
-                         d = ins_hole, $fn = fn_for(ins_hole));
+        // tvary, které má vložka držet -- definuje je insert-cutouts.scad
+        insert_cutouts();
     }
 }
 
@@ -1733,22 +1710,21 @@ else                       assembly(open_angle);
      Pro krabici bez těsnění stačí přepnout na false.
 
    TPU VLOŽKA DO PŘIHRÁDKY (nová funkce, volitelné)
-   + have_insert + insert_cell: deska s maticí děr do jedné buňky mřížky.
-     Předměty se do děr vmáčknou a guma je drží třením -- díra je o insert_grip
-     menší než předmět. Příklad: redukce mezi VF konektory (BNC, N, SMA, PL).
-   + Rozměry se odvozují z buňky: šířka a hloubka = comp_sx/comp_sy minus
-     2*insert_play, počet děr = kolik se vejde při rozteči průměr díry +
-     insert_wall_t. Výchozí nastavení dá 4 x 2 díry 14,1 mm do buňky
-     68,7 x 37 mm.
-   + Poloměr rohů musí být aspoň poloměr dutiny (ins_corner_r =
-     (5,5*wall - 2*fit_gap)/2), jinak se vložka v rohové buňce zarazí do
-     zaoblené stěny. Našel to test: kolize 60,5 mm3 v rohu.
-   + Vložka leží 0,01 mm nad dnem dutiny ze stejného důvodu jako těsnění --
-     jinak leží plochou na ploše.
+   + have_insert + insert_cell: krabice postaví DESKU vložky do jedné buňky
+     mřížky. Co má vložka držet, je v samostatném souboru insert-cutouts.scad,
+     který se vkládá přes include -- kód krabice tak zůstává obecný a nemusí
+     znát žádný konkrétní tvar. Prázdný modul = čistá deska.
+   + Souřadnice pro tvary jsou od středu desky (x = +-ins_w/2, y = +-ins_d/2,
+     z = 0..insert_t), tvary se posouvají v Z na -1, aby desku protnuly.
+     Jde použít kruhy, obdélníky, polygon, text i import DXF/SVG.
+   + Rozměry desky se odvozují z buňky: comp_sx/comp_sy minus 2*insert_play.
+     Poloměr rohů musí být aspoň poloměr dutiny (ins_corner_r), jinak se deska
+     v rohové buňce zarazí do zaoblené stěny -- našel to test, kolize 60,5 mm3.
+   + Deska leží 0,01 mm nad dnem dutiny ze stejného důvodu jako těsnění.
    + Do společného rozvržení nepatří: v otvoru těsnění už je kapsa a špachtle
      a jinde místo není. Export zvlášť, part_name = "insert".
-   + tests/insert-fit.scad v CI: průnik vložky se sestavou musí být nula.
-     Negativní kontrola (insert_play = -1) dá 1121 mm3, takže test má zuby.
+   + tests/insert-fit.scad v CI: průnik desky se sestavou musí být nula;
+     negativní kontrola (insert_play = -1) dá 1121 mm3.
 
    CUSTOMIZER A JAZYKOVÉ VARIANTY
    + Sekce 1 je rozdělená do skupin [1 Rozměry krabičky] az
