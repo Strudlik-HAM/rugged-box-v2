@@ -27,16 +27,19 @@ grip   = 0.4;
 wall_t = 1.6;
 cols   = 4;
 rows   = 2;
+// tloušťka dna děr; 0 = průchozí díry (předmět pak vypadne spodem)
+floor_t = 1.6;
 
 hole_d = item_d - grip;
 pitch  = hole_d + wall_t;
 
 module insert_cutouts() {
-    // díry 4 x 2, vycentrované; hloubka je celá deska, proto od Z = -1
+    // díry 4 x 2, vycentrované; začínají ve dně, takže vespod zůstane
+    // materiál -- předmět nepropadne. Pro průchozí díry dej floor_t = 0.
     for (j = [0 : rows - 1], i = [0 : cols - 1])
         translate([(i - (cols - 1)/2)*pitch,
                    (j - (rows - 1)/2)*pitch,
-                   -1])
+                   floor_t])
             cylinder(h = 100, d = hole_d, $fn = 48);
 }
 
