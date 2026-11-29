@@ -1,0 +1,24 @@
+# Nastavení pro tools/print.sh.
+# Zkopíruj na tools/print.conf a doplň heslo. print.conf je v .gitignore,
+# protože obsahuje API klíč tiskárny.
+
+# IP tiskárny v lokální síti
+PRINTER_IP=192.168.73.38
+
+# Přihlášení k PrusaLinku. Jméno bývá "maker", heslo je API klíč z displeje:
+# Settings -> Network -> PrusaLink
+PRINTER_USER=maker
+PRINTER_PASS=
+
+# Profily PrusaSliceru. Názvy musí existovat v nainstalovaném PrusaSliceru;
+# ověříš je takhle:
+#   flatpak run com.prusa3d.PrusaSlicer --printer-profile "<profil>" \
+#     --query-print-filament-profiles --output ~/profily.json
+PRINTER_PROFILE_04="Original Prusa MINI & MINI+ Input Shaper"
+PRINT_PROFILE_04="0.20mm SPEED @MINIIS 0.4"
+PRINTER_PROFILE_06="Original Prusa MINI & MINI+ Input Shaper 0.6 nozzle"
+PRINT_PROFILE_06="0.20mm SPEED @MINIIS 0.6"
+MATERIAL_PROFILE="Generic PLA @MINIIS"
+
+# Tryska, když ji nepředáš přepínačem --nozzle
+DEFAULT_NOZZLE=0.6

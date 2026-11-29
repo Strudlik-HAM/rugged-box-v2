@@ -109,6 +109,33 @@ Výchozí nastavení dá sestavu **224 × 129 × 54,4 mm**.
 
 ![Otevřená krabice s přihrádkami 3 × 3](docs/open.png)
 
+## Tisk na Prusa MINI+
+
+`tools/print.sh` nařeže STL profilem z tvého PrusaSliceru a volitelně tisk
+odešle do tiskárny přes PrusaLink:
+
+```bash
+cp tools/print.conf.example tools/print.conf   # doplň IP a API klíč
+tools/print.sh --status                        # stav tiskárny
+tools/print.sh --no-upload dist/rugged-box-v2-print.stl   # jen nařezat
+tools/print.sh --nozzle 0.4 dist/rugged-box-v2-print.stl   # jiná tryska
+```
+
+- `tools/print.conf` je v `.gitignore` — obsahuje API klíč tiskárny
+  (displej → Settings → Network → PrusaLink).
+- PrusaSlicer ve Flatpaku spouští aplikaci **na pozadí**, takže skript na
+  G-code čeká, místo aby hned hlásil chybu.
+- MINI+ profily ukládají binární `.bgcode`; skript ho najde podle šablony
+  názvu (`…_0.6n_0.2mm_PLA_MINIIS_16m.bgcode`) a vypíše, co vzniklo.
+- Odeslání tisku se ptá na potvrzení. Bez terminálu (skript) je potřeba
+  `--yes` — bezobslužné spouštění tisku neděláme záměrně.
+
+### Tryska 0,6 mm
+
+Výchozí tloušťky počítají s 0,4 mm tryskou. Pro 0,6 mm nastav
+`pocket_plate_t = 1.8` — vyjdou přesně tři perimetry, kdežto 1,6 mm jsou dva
+a tenká mezera. Ostatní stěny jsou nad 1,8 mm bezpečně.
+
 ## Těsnění z TPU (volitelné)
 
 Drážka a lišta jsou navržené na plast na plast. Když je potřeba vyšší

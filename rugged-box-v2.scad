@@ -278,7 +278,7 @@ lid_pockets   = [[0, 0, 0.6, 1]];
 pocket_gap    = 0;      // [0:0.5:30]
 // Co nechat mezi deskou kapsy a okrajem víka (mm)
 pocket_edge_gap = 0.3;  // [0.1:0.05:2]
-// Tloušťka desky kapsy (mm)
+// Tloušťka desky kapsy (mm); pro 0,6mm trysku dej 1,8 (přesně 3 perimetry)
 pocket_plate_t = 1.6;   // [1.2:0.2:4]
 // Tloušťka bočnic kapsy (mm)
 pocket_wall_t = 2.0;    // [1.2:0.2:5]

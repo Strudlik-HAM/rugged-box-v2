@@ -26,3 +26,6 @@ dist/
 # Python cache
 __pycache__/
 *.pyc
+
+# Lokální nastavení tisku (obsahuje API klíč tiskárny)
+tools/print.conf
